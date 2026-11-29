@@ -1,7 +1,8 @@
-import { useEffect, useId, useMemo, useSyncExternalStore } from 'react'
+import { useEffect, useId, useMemo, useState, useSyncExternalStore } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { carregarCatalogo } from '../actions/catalogoActions'
 import { criarSecoes } from '../apis/catalogoDados'
+import { listarGenerosPreferidos, listarObrasInteresse } from '../apis/recomendacaoapi'
 import { authStore } from '../stores/authStore'
 import { catalogoStore } from '../stores/catalogoStore'
 import { ObraDestaque } from '../components/obraDestaque'
@@ -11,6 +12,7 @@ import { CatalogoErro } from '../components/catalogoErro'
 import ObraModal from '../components/obraModal'
 import ObraModalHero from '../components/obraModalHero'
 import ObraInfo from '../components/obraInfo'
+import ModalOnboarding from '../components/modalOnboarding'
 
 export default function CatalogoPage() {
   const { tokens } = useSyncExternalStore(authStore.subscribe, authStore.getSnapshot)
@@ -23,9 +25,24 @@ export default function CatalogoPage() {
   const tituloId = useId()
   const obraId = Number(searchParams.get('obra'))
   const obraSelecionada = useMemo(() => obras.find(obra => obra.id === obraId) ?? null, [obras, obraId])
+  const [precisaOnboarding, setPrecisaOnboarding] = useState(false)
+
   useEffect(() => {
     if (accessToken) void carregarCatalogo()
   }, [accessToken])
+
+  useEffect(() => {
+    if (!accessToken) return
+    void Promise.all([
+      listarGenerosPreferidos(accessToken),
+      listarObrasInteresse(accessToken),
+    ]).then(([generos, obrasInteresse]) => {
+      if (generos.length === 0 && obrasInteresse.length === 0) {
+        setPrecisaOnboarding(true)
+      }
+    })
+  }, [accessToken])
+
   if (!accessToken) return <Navigate to="/login" replace />
 
   function fecharObra() {
@@ -41,5 +58,15 @@ export default function CatalogoPage() {
       <ObraModal aberto={!!obraSelecionada} onFechar={fecharObra} tituloId={tituloId}>
         {obraSelecionada && <><ObraModalHero obra={obraSelecionada} tituloId={tituloId} /><ObraInfo obra={obraSelecionada} /></>}
       </ObraModal>
+      {precisaOnboarding && accessToken && obras.length > 0 && (
+        <ModalOnboarding
+          accessToken={accessToken}
+          obras={obras}
+          onConcluido={() => {
+            setPrecisaOnboarding(false)
+            void carregarCatalogo()
+          }}
+        />
+      )}
   </>
 }

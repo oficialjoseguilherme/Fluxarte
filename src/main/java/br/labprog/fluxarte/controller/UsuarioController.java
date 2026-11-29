@@ -1,8 +1,10 @@
 package br.labprog.fluxarte.controller;
 
 import br.labprog.fluxarte.dto.request.AtualizarGenerosPreferidosRequest;
+import br.labprog.fluxarte.dto.request.AtualizarObrasInteresseRequest;
 import br.labprog.fluxarte.dto.request.AtualizarPerfilRequest;
 import br.labprog.fluxarte.dto.response.GenerosPreferidosResponse;
+import br.labprog.fluxarte.dto.response.ObrasInteresseResponse;
 import br.labprog.fluxarte.dto.response.UsuarioResponse;
 import br.labprog.fluxarte.model.Usuario;
 import br.labprog.fluxarte.model.enums.NomeGenero;
@@ -32,12 +34,29 @@ public class UsuarioController {
 
     @PutMapping("/me")
     public ResponseEntity<UsuarioResponse> atualizarMe(Authentication authentication,
-                                                       @RequestBody AtualizarPerfilRequest request) {
+                                                       @RequestBody @Valid AtualizarPerfilRequest request) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
         UsuarioResponse response = usuarioService.atualizarPerfil(
-                usuarioId, request.nomeExibicao(), request.aceitaConteudoAdulto()
+                usuarioId, request.nomeExibicao(), request.aceitaConteudoAdulto(), request.estado()
         );
         return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/me/obras-interesse")
+    public ResponseEntity<ObrasInteresseResponse> atualizarObrasInteresse(
+            Authentication authentication,
+            @RequestBody @Valid AtualizarObrasInteresseRequest request) {
+        UUID usuarioId = (UUID) authentication.getPrincipal();
+        Set<Long> obraIds = usuarioService.atualizarObrasInteresse(usuarioId, request.obraIds());
+        return ResponseEntity.ok(new ObrasInteresseResponse(obraIds));
+    }
+
+    @GetMapping("/me/obras-interesse")
+    public ResponseEntity<ObrasInteresseResponse> listarObrasInteresse(
+            Authentication authentication) {
+        UUID usuarioId = (UUID) authentication.getPrincipal();
+        Set<Long> obraIds = usuarioService.listarObrasInteresse(usuarioId);
+        return ResponseEntity.ok(new ObrasInteresseResponse(obraIds));
     }
 
     @PutMapping("/me/generos-preferidos")
@@ -79,7 +98,8 @@ public class UsuarioController {
                 usuario.getDataNascimento(),
                 usuario.getAceitaConteudoAdulto(),
                 usuario.getTipoUsuario(),
-                usuario.getAtivo()
+                usuario.getAtivo(),
+                usuario.getEstado()
         );
     }
 

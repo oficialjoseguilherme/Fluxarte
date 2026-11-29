@@ -11,6 +11,8 @@ import br.labprog.fluxarte.model.Recomendacao;
 import br.labprog.fluxarte.model.Usuario;
 import br.labprog.fluxarte.model.enums.AlgoritmoRecomendacao;
 import br.labprog.fluxarte.model.enums.ClassificacaoIndicativa;
+import br.labprog.fluxarte.model.enums.NomeGenero;
+import br.labprog.fluxarte.model.enums.UnidadeFederativa;
 import br.labprog.fluxarte.repository.RecomendacaoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -43,8 +45,19 @@ public class RecomendacaoService {
             assistidas.putIfAbsent(h.getObra().getId(), h.getObra());
         }
 
+        boolean temHistoricoReal = !assistidas.isEmpty();
+        Set<ObraAudiovisual> seedFavoritos = usuario.getFavoritos() != null ? usuario.getFavoritos() : Set.of();
+        Collection<ObraAudiovisual> baseHistoricoOuSeed = temHistoricoReal ? assistidas.values() : seedFavoritos;
+
+        Set<Long> idsIgnorar = new HashSet<>(assistidas.keySet());
+        if (!temHistoricoReal) {
+            for (ObraAudiovisual fav : seedFavoritos) {
+                idsIgnorar.add(fav.getId());
+            }
+        }
+
         List<ObraAudiovisual> candidatas = obraService.listarExibiveis().stream()
-                .filter(obra -> !assistidas.containsKey(obra.getId()))
+                .filter(obra -> !idsIgnorar.contains(obra.getId()))
                 .filter(obra -> podeAssistir(usuario, obra))
                 .toList();
 
@@ -52,8 +65,11 @@ public class RecomendacaoService {
         Map<Long, Recomendacao> melhores = new HashMap<>();
 
         porPreferenciaGenero(usuario, candidatas, melhores, agora);
-        porHistorico(usuario, assistidas.values(), candidatas, melhores, agora);
-        porSimilarDiretor(usuario, assistidas.values(), candidatas, melhores, agora);
+        porHistoricoOuSeed(usuario, baseHistoricoOuSeed, candidatas, melhores, agora, temHistoricoReal);
+        porSimilarDiretor(usuario, baseHistoricoOuSeed, candidatas, melhores, agora);
+        porProximidadeGeografica(usuario, candidatas, melhores, agora);
+        porFaixaEtaria(usuario, candidatas, melhores, agora);
+        porSazonalidade(usuario, candidatas, melhores, agora);
 
         List<Recomendacao> resultado = melhores.values().stream()
                 .sorted((a, b) -> Float.compare(b.getScore(), a.getScore()))
@@ -112,6 +128,18 @@ public class RecomendacaoService {
             ));
         }
 
+        List<RecomendacaoResponse> porGostoSeed = recomendacoes.stream()
+                .filter(r -> r.getAlgoritmo() == AlgoritmoRecomendacao.OBRA_INTERESSE)
+                .map(recomendacaoMapper::toResponse)
+                .toList();
+        if (!porGostoSeed.isEmpty()) {
+            prateleiras.add(new PrateleiraResponse(
+                    "com-base-no-seu-gosto",
+                    "Com Base no Seu Gosto",
+                    porGostoSeed
+            ));
+        }
+
         List<RecomendacaoResponse> porDiretor = recomendacoes.stream()
                 .filter(r -> r.getAlgoritmo() == AlgoritmoRecomendacao.SIMILAR_DIRETOR)
                 .map(recomendacaoMapper::toResponse)
@@ -121,6 +149,46 @@ public class RecomendacaoService {
                     "mesmo-diretor",
                     "Mais Obras dos Seus Diretores Favoritos",
                     porDiretor
+            ));
+        }
+
+        List<RecomendacaoResponse> porGeo = recomendacoes.stream()
+                .filter(r -> r.getAlgoritmo() == AlgoritmoRecomendacao.PROXIMIDADE_GEOGRAFICA)
+                .map(recomendacaoMapper::toResponse)
+                .toList();
+        if (!porGeo.isEmpty()) {
+            Usuario usuario = usuarioService.buscarEntidadePorId(usuarioId);
+            String nomeEstado = UnidadeFederativa.buscarPorSigla(usuario.getEstado())
+                    .map(UnidadeFederativa::getNome)
+                    .orElse("Sua Região");
+            prateleiras.add(new PrateleiraResponse(
+                    "cinema-perto-de-voce",
+                    "Cinema Perto de Você: " + nomeEstado,
+                    porGeo
+            ));
+        }
+
+        List<RecomendacaoResponse> porIdade = recomendacoes.stream()
+                .filter(r -> r.getAlgoritmo() == AlgoritmoRecomendacao.FAIXA_ETARIA)
+                .map(recomendacaoMapper::toResponse)
+                .toList();
+        if (!porIdade.isEmpty()) {
+            prateleiras.add(new PrateleiraResponse(
+                    "no-seu-momento",
+                    "No Seu Momento",
+                    porIdade
+            ));
+        }
+
+        List<RecomendacaoResponse> porSazonal = recomendacoes.stream()
+                .filter(r -> r.getAlgoritmo() == AlgoritmoRecomendacao.SAZONAL)
+                .map(recomendacaoMapper::toResponse)
+                .toList();
+        if (!porSazonal.isEmpty()) {
+            prateleiras.add(new PrateleiraResponse(
+                    "especial-da-temporada",
+                    obterTituloSazonal(LocalDate.now().getMonthValue()),
+                    porSazonal
             ));
         }
 
@@ -141,12 +209,12 @@ public class RecomendacaoService {
         }
     }
 
-    private void porHistorico(Usuario usuario, Iterable<ObraAudiovisual> assistidas,
-                              List<ObraAudiovisual> candidatas, Map<Long, Recomendacao> melhores,
-                              LocalDateTime agora) {
+    private void porHistoricoOuSeed(Usuario usuario, Iterable<ObraAudiovisual> baseObras,
+                                    List<ObraAudiovisual> candidatas, Map<Long, Recomendacao> melhores,
+                                    LocalDateTime agora, boolean temHistoricoReal) {
         Map<GeneroObra, Integer> frequencia = new HashMap<>();
         int total = 0;
-        for (ObraAudiovisual obra : assistidas) {
+        for (ObraAudiovisual obra : baseObras) {
             for (GeneroObra genero : obra.getGeneros()) {
                 frequencia.put(genero, frequencia.getOrDefault(genero, 0) + 1);
                 total++;
@@ -156,20 +224,22 @@ public class RecomendacaoService {
             return;
         }
 
+        AlgoritmoRecomendacao algoritmo = temHistoricoReal ? AlgoritmoRecomendacao.HISTORICO : AlgoritmoRecomendacao.OBRA_INTERESSE;
+
         for (ObraAudiovisual obra : candidatas) {
             int peso = 0;
             for (GeneroObra genero : obra.getGeneros()) {
                 peso += frequencia.getOrDefault(genero, 0);
             }
-            registrar(melhores, usuario, obra, AlgoritmoRecomendacao.HISTORICO, (float) peso / total, agora);
+            registrar(melhores, usuario, obra, algoritmo, (float) peso / total, agora);
         }
     }
 
-    private void porSimilarDiretor(Usuario usuario, Iterable<ObraAudiovisual> assistidas,
+    private void porSimilarDiretor(Usuario usuario, Iterable<ObraAudiovisual> baseObras,
                                    List<ObraAudiovisual> candidatas, Map<Long, Recomendacao> melhores,
                                    LocalDateTime agora) {
         Set<String> diretores = new HashSet<>();
-        for (ObraAudiovisual obra : assistidas) {
+        for (ObraAudiovisual obra : baseObras) {
             if (obra.getDiretor() != null && !obra.getDiretor().isBlank()) {
                 diretores.add(obra.getDiretor().trim().toLowerCase());
             }
@@ -182,6 +252,93 @@ public class RecomendacaoService {
         }
     }
 
+    private void porProximidadeGeografica(Usuario usuario, List<ObraAudiovisual> candidatas,
+                                          Map<Long, Recomendacao> melhores, LocalDateTime agora) {
+        UnidadeFederativa ufUser = UnidadeFederativa.buscarPorSigla(usuario.getEstado()).orElse(null);
+        if (ufUser == null) {
+            return;
+        }
+
+        for (ObraAudiovisual obra : candidatas) {
+            UnidadeFederativa ufObra = UnidadeFederativa.buscarPorSigla(obra.getEstadoOrigemEfetivo()).orElse(null);
+            if (ufObra == null) {
+                continue;
+            }
+            if (ufUser == ufObra) {
+                registrar(melhores, usuario, obra, AlgoritmoRecomendacao.PROXIMIDADE_GEOGRAFICA, 0.98f, agora);
+            } else if (ufUser.getRegiao().equals(ufObra.getRegiao())) {
+                registrar(melhores, usuario, obra, AlgoritmoRecomendacao.PROXIMIDADE_GEOGRAFICA, 0.65f, agora);
+            }
+        }
+    }
+
+    private void porFaixaEtaria(Usuario usuario, List<ObraAudiovisual> candidatas,
+                                Map<Long, Recomendacao> melhores, LocalDateTime agora) {
+        if (usuario.getDataNascimento() == null) {
+            return;
+        }
+        int idade = Period.between(usuario.getDataNascimento(), LocalDate.now()).getYears();
+
+        for (ObraAudiovisual obra : candidatas) {
+            ClassificacaoIndicativa c = obra.getClassificacaoIndicativa();
+            boolean match = false;
+            if (idade < 12) {
+                match = (c == ClassificacaoIndicativa.LIVRE || c == ClassificacaoIndicativa.DEZ)
+                        && obra.getGeneros().stream().anyMatch(g ->
+                        g.getNome() == NomeGenero.INFANTIL || g.getNome() == NomeGenero.ANIMACAO);
+            } else if (idade < 18) {
+                match = (c == ClassificacaoIndicativa.DOZE || c == ClassificacaoIndicativa.QUATORZE || c == ClassificacaoIndicativa.DEZESSEIS)
+                        && obra.getGeneros().stream().anyMatch(g ->
+                        g.getNome() == NomeGenero.FICCAO || g.getNome() == NomeGenero.AVENTURA
+                                || g.getNome() == NomeGenero.ANIMACAO || g.getNome() == NomeGenero.COMEDIA);
+            } else {
+                match = (c == ClassificacaoIndicativa.DEZESSEIS || c == ClassificacaoIndicativa.DEZOITO);
+            }
+
+            if (match) {
+                registrar(melhores, usuario, obra, AlgoritmoRecomendacao.FAIXA_ETARIA, 0.85f, agora);
+            }
+        }
+    }
+
+    private void porSazonalidade(Usuario usuario, List<ObraAudiovisual> candidatas,
+                                 Map<Long, Recomendacao> melhores, LocalDateTime agora) {
+        Set<NomeGenero> generosSazonais = obterGenerosSazonais(agora.getMonthValue());
+        if (generosSazonais.isEmpty()) {
+            return;
+        }
+
+        for (ObraAudiovisual obra : candidatas) {
+            boolean combina = obra.getGeneros().stream().anyMatch(g -> generosSazonais.contains(g.getNome()));
+            if (combina) {
+                registrar(melhores, usuario, obra, AlgoritmoRecomendacao.SAZONAL, 0.82f, agora);
+            }
+        }
+    }
+
+    private Set<NomeGenero> obterGenerosSazonais(int mes) {
+        return switch (mes) {
+            case 1, 2 -> Set.of(NomeGenero.MUSICAL, NomeGenero.COMEDIA, NomeGenero.AVENTURA);
+            case 6, 7 -> Set.of(NomeGenero.MUSICAL, NomeGenero.HISTORICO, NomeGenero.DOCUMENTARIO);
+            case 10 -> Set.of(NomeGenero.INFANTIL, NomeGenero.ANIMACAO, NomeGenero.TERROR, NomeGenero.FANTASIA);
+            case 11 -> Set.of(NomeGenero.DOCUMENTARIO, NomeGenero.HISTORICO, NomeGenero.BIOGRAFIA);
+            case 12 -> Set.of(NomeGenero.INFANTIL, NomeGenero.ANIMACAO, NomeGenero.COMEDIA, NomeGenero.MUSICAL);
+            default -> Set.of(NomeGenero.DOCUMENTARIO, NomeGenero.DRAMA);
+        };
+    }
+
+    //verificar apos essa logica
+    private String obterTituloSazonal(int mes) {
+        return switch (mes) {
+            case 1, 2 -> "No Ritmo do Verão e Carnaval";
+            case 6, 7 -> "Especial São João e Tradições Populares";
+            case 10 -> "Especial Fantasia e Mistério";
+            case 11 -> "Especial Mês da Consciência Negra";
+            case 12 -> "Especial Fim de Ano em Família";
+            default -> "Destaques da Temporada";
+        };
+    }
+
     private void registrar(Map<Long, Recomendacao> melhores, Usuario usuario, ObraAudiovisual obra,
                            AlgoritmoRecomendacao algoritmo, float score, LocalDateTime agora) {
         if (score <= 0) {
@@ -189,7 +346,22 @@ public class RecomendacaoService {
         }
 
         Recomendacao atual = melhores.get(obra.getId());
-        if (atual == null || score > atual.getScore()) {
+        if (atual == null) {
+            melhores.put(obra.getId(), Recomendacao.builder()
+                    .usuario(usuario)
+                    .obra(obra)
+                    .algoritmo(algoritmo)
+                    .score(score)
+                    .geradaEm(agora)
+                    .build());
+            return;
+        }
+
+        if (isAlgoritmoPessoal(atual.getAlgoritmo()) && !isAlgoritmoPessoal(algoritmo)) {
+            return;
+        }
+
+        if (score > atual.getScore()) {
             melhores.put(obra.getId(), Recomendacao.builder()
                     .usuario(usuario)
                     .obra(obra)
@@ -198,6 +370,13 @@ public class RecomendacaoService {
                     .geradaEm(agora)
                     .build());
         }
+    }
+
+    private boolean isAlgoritmoPessoal(AlgoritmoRecomendacao algoritmo) {
+        return algoritmo == AlgoritmoRecomendacao.PREFERENCIA_GENERO
+                || algoritmo == AlgoritmoRecomendacao.HISTORICO
+                || algoritmo == AlgoritmoRecomendacao.OBRA_INTERESSE
+                || algoritmo == AlgoritmoRecomendacao.SIMILAR_DIRETOR;
     }
 
     private boolean podeAssistir(Usuario usuario, ObraAudiovisual obra) {

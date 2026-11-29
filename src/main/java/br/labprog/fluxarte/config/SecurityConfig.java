@@ -43,6 +43,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/obras/**").hasRole("ADMIN")
                         .requestMatchers("/api/recomendacoes/**").authenticated()
                         .requestMatchers("/api/generos/**").authenticated()
+                        .requestMatchers("/api/estados/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

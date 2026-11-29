@@ -2,6 +2,7 @@ package br.labprog.fluxarte.model;
 
 import br.labprog.fluxarte.model.enums.ClassificacaoIndicativa;
 import br.labprog.fluxarte.model.enums.StatusObra;
+import br.labprog.fluxarte.model.enums.UnidadeFederativa;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -10,6 +11,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -25,6 +28,8 @@ import org.hibernate.annotations.UpdateTimestamp;
 @ToString(exclude = {"generos", "midias", "eventoObras",
         "progressos", "historicos", "recomendacoes"})
 public class ObraAudiovisual {
+
+    private static final Pattern PADRAO_SIGLA_UF = Pattern.compile("(?i)(?:\\(|_)([A-Z]{2})(?:\\)|\\b)");
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -74,6 +79,9 @@ public class ObraAudiovisual {
     @Column(name = "classificacao_indicativa", nullable = false, length = 20)
     private ClassificacaoIndicativa classificacaoIndicativa;
 
+    @Column(name = "estado_origem", length = 2)
+    private String estadoOrigem;
+
     @CreationTimestamp 
     @Column(name = "criado_em", nullable = false, updatable = false)
     private LocalDateTime criadoEm;
@@ -120,5 +128,25 @@ public class ObraAudiovisual {
             return false;
         }
         return Boolean.TRUE.equals(disponivel) && status == StatusObra.ATIVO;
+    }
+
+    @Transient
+    public String getEstadoOrigemEfetivo() {
+        if (estadoOrigem != null && !estadoOrigem.isBlank()) {
+            return UnidadeFederativa.buscarPorSigla(estadoOrigem)
+                    .map(Enum::name)
+                    .orElse(null);
+        }
+        if (titulo == null) {
+            return null;
+        }
+        Matcher matcher = PADRAO_SIGLA_UF.matcher(titulo);
+        while (matcher.find()) {
+            String candidata = matcher.group(1).toUpperCase();
+            if (UnidadeFederativa.isValida(candidata)) {
+                return candidata;
+            }
+        }
+        return null;
     }
 }
