@@ -20,7 +20,7 @@ type InternalLink = Omit<LinkProps, 'type'> & {
 export type ButtonProps = Appearance & (NativeButton | ExternalLink | InternalLink)
 
 const variants = {
-  primary: 'bg-red-600 text-white hover:bg-red-700',
+  primary: 'bg-destaque-escuro text-white hover:bg-destaque-claro hover:text-black',
   light: 'bg-white text-black',
   secondary: 'bg-[#333] text-white',
 }

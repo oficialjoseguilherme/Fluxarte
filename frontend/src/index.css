@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme {
+  --color-destaque-escuro: #9B5C42;
+  --color-destaque-claro: #A67B5B;
+}
+
 html, body {
   width: 100%;
 }

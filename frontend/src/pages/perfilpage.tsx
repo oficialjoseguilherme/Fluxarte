@@ -77,7 +77,7 @@ export default function PerfilPage() {
                 onClick={() => alternarGenero(id)}
                 className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-150 ${
                   ativo
-                    ? 'bg-red-600 text-white'
+                    ? 'bg-destaque-escuro text-white'
                     : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700'
                 }`}
               >
