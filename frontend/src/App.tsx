@@ -8,10 +8,13 @@ import CatalogoLayout from './components/catalogoLayout'
 import BuscaLayout from './components/buscaLayout'
 import BuscaPage from './pages/busca'
 import Placeholder from './pages/placeholderpage'
+import MeuUira from './pages/meuUira'
+import FavoritosProvider from './components/favoritosProvider'
 import { NAV_ITEMS } from './utils/navItens'
 
 export default function App() {
   return (
+    <FavoritosProvider>
       <Routes>
         <Route path="/register" element={<CadastroPage />} />
         <Route path="/login" element={<LoginPage />} />
@@ -23,10 +26,12 @@ export default function App() {
         <Route element={<CatalogoLayout />}>
           <Route path="/catalogo" element={<Catalogo />} />
           <Route path="/perfil" element={<PerfilPage />} />
-          {NAV_ITEMS.map(item => <Route key={item.path} path={item.path} element={<Placeholder title={item.label} />} />)}
-          <Route path="/meu-uira/add/:id" element={<Placeholder title="Minha lista" />} />
+          <Route path="/meu-uira" element={<MeuUira />} />
+          {NAV_ITEMS.filter(item => item.path !== '/meu-uira').map(item => <Route key={item.path} path={item.path} element={<Placeholder title={item.label} />} />)}
+          <Route path="/meu-uira/add/:id" element={<Navigate to="/meu-uira" replace />} />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
+    </FavoritosProvider>
   )
 }

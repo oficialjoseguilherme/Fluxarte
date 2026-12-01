@@ -2,8 +2,11 @@ package br.labprog.fluxarte.repository;
 
 import br.labprog.fluxarte.model.ObraAudiovisual;
 import br.labprog.fluxarte.model.enums.StatusObra;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -12,6 +15,14 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ObraAudiovisualRepository extends JpaRepository<ObraAudiovisual, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select o from ObraAudiovisual o where o.id = :id")
+    Optional<ObraAudiovisual> buscarParaAtualizarFavoritos(@Param("id") Long id);
+
+    @Modifying
+    @Query(value = "delete from usuario_favorito where obra_id = :id", nativeQuery = true)
+    void excluirVinculosDeFavoritos(@Param("id") Long id);
 
     @Override
     @EntityGraph(attributePaths = {"generos"})

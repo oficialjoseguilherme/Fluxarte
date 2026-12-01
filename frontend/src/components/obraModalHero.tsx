@@ -1,6 +1,7 @@
 import type { Obra } from '../types/catalog'
 import Button from './button'
 import ObraImagem from './obraImagem'
+import FavoritoButton from './favoritoButton'
 
 export default function ObraModalHero({ obra, tituloId }: { obra: Obra; tituloId: string }) {
   return <div className="relative aspect-video min-h-[280px] w-full">
@@ -9,8 +10,10 @@ export default function ObraModalHero({ obra, tituloId }: { obra: Obra; tituloId
     <div className="absolute inset-x-0 bottom-0 px-6 pb-6 sm:px-12 sm:pb-10">
       <h2 id={tituloId} className="max-w-[80%] text-3xl font-bold sm:text-5xl">{obra.titulo}</h2>
       <div className="mt-5 flex flex-wrap gap-3">
-        <Button to={`/assistir/${obra.id}`} size="featured">Assistir</Button>
-        <Button to={`/meu-uira/add/${obra.id}`} variant="secondary" size="featured">+ Minha lista</Button>
+        {obra.exibivel
+          ? <Button to={`/assistir/${obra.id}`} size="featured">Assistir</Button>
+          : <p className="self-center text-sm text-neutral-200">Indisponível no momento</p>}
+        <FavoritoButton key={obra.id} obra={obra} size="featured" />
       </div>
     </div>
   </div>

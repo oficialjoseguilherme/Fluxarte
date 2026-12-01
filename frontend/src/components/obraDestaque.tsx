@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import type { Obra } from '../types/catalog';
 import ClassificacaoBadge from './classificacaoBadge';
+import FavoritoButton from './favoritoButton';
 
 export function ObraDestaque({ item }: { item: Obra }) {
   const [failedSource, setFailedSource] = useState<string | null>(null);
@@ -22,7 +23,7 @@ export function ObraDestaque({ item }: { item: Obra }) {
         <div className="mt-5 flex flex-wrap gap-3">
           <Link to={`/assistir/${item.id}`} className={`${actionClass} bg-(--uira-primary) text-(--uira-on-primary)`}>Assistir</Link>
           <Link to={{ search: `?obra=${item.id}` }} state={{ abertoPeloCatalogo: true }} className={`${actionClass} border border-(--uira-ghost-border) bg-(--uira-ghost-bg) text-(--uira-ghost-text)`}>ⓘ Mais informações</Link>
-          <Link to={`/meu-uira/add/${item.id}`} className={`${actionClass} bg-(--uira-secondary) text-(--uira-on-secondary)`}>+ Minha lista</Link>
+          <FavoritoButton key={item.id} obra={item} />
         </div>
         {!!item.generos.length && <p className="mt-4 max-w-xl text-sm text-neutral-400"><strong>Gêneros: </strong>{item.generos.join(', ')}</p>}
       </div>
