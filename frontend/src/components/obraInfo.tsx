@@ -1,4 +1,5 @@
 import type { Obra } from '../types/catalog'
+import AvaliacaoObra from './avaliacaoObra'
 import ClassificacaoBadge from './classificacaoBadge'
 import { formatarGenero, periodoExibicao } from '../utils/obraFormatacao'
 
@@ -18,6 +19,7 @@ export default function ObraInfo({ obra }: { obra: Obra }) {
         {obra.duracao && <span>{obra.duracao}</span>}
       </div>
       <p className="mt-4 leading-relaxed text-neutral-200">{obra.sinopse ?? 'Sinopse indisponível.'}</p>
+      <AvaliacaoObra key={obra.id} obraId={obra.id} />
     </div>
     {detalhes.length > 0 && <dl className="space-y-3 text-sm">
       {detalhes.map(detalhe => <div key={detalhe.rotulo}><dt className="inline text-neutral-500">{detalhe.rotulo}: </dt><dd className="inline text-neutral-200">{detalhe.valor}</dd></div>)}
