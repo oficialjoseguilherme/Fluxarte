@@ -44,7 +44,7 @@ function CatalogoBuscaDemo() {
   const navigate = useNavigate()
   const controle = 'rounded border border-neutral-600 px-3 py-1 hover:border-white focus-visible:outline-2 focus-visible:outline-white'
 
-  return <div className="min-h-screen bg-[#111] pb-24 text-white">
+  return <div className="min-h-screen bg-(--uira-bg) pb-24 text-white">
     <Routes>
       <Route element={<CatalogoLayout />}>
         <Route path="/catalogo" element={<CatalogoPage />} />

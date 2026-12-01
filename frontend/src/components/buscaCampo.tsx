@@ -34,7 +34,7 @@ export default function BuscaCampo({ consulta, sugestoes, onConsulta }: BuscaCam
         setIndiceAtivo(-1)
       }
     }}>
-      <div className="flex h-10 items-center border border-neutral-400 bg-[#141414] focus-within:border-white focus-within:ring-1 focus-within:ring-white">
+      <div className="flex h-10 items-center border border-(--uira-input-border) bg-(--uira-input) focus-within:border-(--uira-accent) focus-within:ring-1 focus-within:ring-(--uira-accent)">
         <svg aria-hidden="true" viewBox="0 0 24 24" className="ml-2 h-5 w-5 shrink-0 fill-current"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19zM9.5 14A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14" /></svg>
         <input ref={inputRef} id={`${id}-campo`} type="text" role="combobox" aria-autocomplete="list"
           aria-expanded={mostrarSugestoes} aria-controls={mostrarSugestoes ? `${id}-sugestoes` : undefined}
@@ -63,7 +63,7 @@ export default function BuscaCampo({ consulta, sugestoes, onConsulta }: BuscaCam
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 fill-current"><path d="m18.3 5.7-1.4-1.4-4.9 4.9-4.9-4.9-1.4 1.4 4.9 4.9-4.9 4.9 1.4 1.4 4.9-4.9 4.9 4.9 1.4-1.4-4.9-4.9z" /></svg>
         </button>}
       </div>
-      {mostrarSugestoes && <ul id={`${id}-sugestoes`} role="listbox" aria-label="Sugestões de busca" className="absolute inset-x-0 top-full z-20 mt-2 max-h-80 overflow-y-auto border border-neutral-600 bg-[#202020] shadow-xl">
+      {mostrarSugestoes && <ul id={`${id}-sugestoes`} role="listbox" aria-label="Sugestões de busca" className="absolute inset-x-0 top-full z-20 mt-2 max-h-80 overflow-y-auto border border-neutral-600 bg-(--uira-secondary) shadow-xl">
         {sugestoes.map((sugestao, indice) => <li key={sugestao.texto} id={`${id}-opcao-${indice}`} role="option" aria-selected={ativo === indice}
           className={`flex cursor-pointer items-center justify-between gap-3 px-3 py-3 text-sm hover:bg-white/10 ${ativo === indice ? 'bg-white/15' : ''}`}
           onMouseDown={event => event.preventDefault()} onClick={() => selecionar(sugestao.texto)}>

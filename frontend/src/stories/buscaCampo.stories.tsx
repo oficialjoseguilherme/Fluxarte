@@ -17,7 +17,7 @@ const meta = {
   tags: ['autodocs'],
   args: { consulta: '', sugestoes: [], onConsulta: fn() },
   render: args => <CampoInterativo {...args} />,
-  decorators: [Story => <div className="min-h-80 bg-[#111] p-6 text-white"><div className="w-[280px]"><Story /></div></div>],
+  decorators: [Story => <div className="min-h-80 bg-(--uira-bg) p-6 text-white"><div className="w-[280px]"><Story /></div></div>],
 } satisfies Meta<typeof BuscaCampo>
 
 export default meta

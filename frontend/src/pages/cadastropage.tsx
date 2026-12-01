@@ -85,7 +85,7 @@ export default function CadastroPage() {
           </form>
           <p className="text-sm text-gray-400 mt-4">
             Já tem uma conta?{' '}
-            <Link to="/login" className="text-destaque-claro hover:text-destaque-escuro">
+            <Link to="/login" className="text-(--uira-link) hover:underline">
               Faça login
             </Link>
           </p>

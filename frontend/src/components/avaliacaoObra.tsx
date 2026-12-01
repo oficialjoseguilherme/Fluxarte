@@ -38,7 +38,7 @@ export default function AvaliacaoObra({ obraId }: { obraId: number }) {
         >
           {estrelas.map(estrela => (
             <svg key={estrela} viewBox="0 0 24 24" aria-hidden="true" className="size-8 p-0.5">
-              <path d={contornoEstrela} strokeWidth="1.6" strokeLinejoin="round" className="fill-none stroke-neutral-500" />
+              <path d={contornoEstrela} strokeWidth="1.6" strokeLinejoin="round" className="fill-none stroke-[#737373]" />
               {notaExibida > estrela - 1 && (
                 <path
                   d={contornoEstrela}

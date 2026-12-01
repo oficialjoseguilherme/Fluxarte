@@ -32,7 +32,7 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   args: { obras, consulta: '', carregando: false, erro: null, onConsulta: fn(), onRetry: fn() },
   render: args => <BuscaComUrl {...args} />,
-  decorators: [Story => <div className="min-h-screen bg-[#111] px-[30px] pb-16 pt-[92px] text-white max-[760px]:px-[15px] max-[760px]:pt-[144px]"><Story /></div>],
+  decorators: [Story => <div className="min-h-screen bg-(--uira-bg) px-[30px] pb-16 pt-[92px] text-white max-[760px]:px-[15px] max-[760px]:pt-[144px]"><Story /></div>],
 } satisfies Meta<typeof BuscaConteudo>
 
 export default meta

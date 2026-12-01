@@ -6,7 +6,7 @@ import { obraCompleta } from '../types/example'
 const meta = {
   title: 'Detalhes da obra/ObraModalHero', component: ObraModalHero, tags: ['autodocs'],
   args: { obra: obraCompleta, tituloId: 'titulo-obra' },
-  decorators: [(Story) => <div className="max-w-[850px] bg-[#181818] text-white"><Story /></div>],
+  decorators: [(Story) => <div className="max-w-[850px] bg-(--uira-surface) text-white"><Story /></div>],
 } satisfies Meta<typeof ObraModalHero>
 export default meta
 type Story = StoryObj<typeof meta>

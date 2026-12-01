@@ -68,10 +68,18 @@ export default function LoginPage() {
           <Button type="submit" size="form" fullWidth disabled={enviando}>
             {enviando ? 'Entrando…' : 'Entrar'}
           </Button>
+          <div>
+            <Button type="button" variant="secondary" size="form" fullWidth disabled aria-describedby="acesso-visitante">
+              Entrar como Visitante
+            </Button>
+            <p id="acesso-visitante" className="mt-2 text-sm text-gray-400">
+              Acesso de visitante em breve.
+            </p>
+          </div>
         </form>
         <p className="text-sm text-gray-400 mt-4">
           Não tem uma conta?{' '}
-          <Link to="/register" className="text-destaque-claro hover:text-destaque-escuro">
+          <Link to="/register" className="text-(--uira-link) hover:underline">
             Registre-se
           </Link>
         </p>

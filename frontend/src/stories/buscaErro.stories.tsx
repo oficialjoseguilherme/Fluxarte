@@ -6,7 +6,7 @@ const meta = {
   component: BuscaErro,
   tags: ['autodocs'],
   args: { mensagem: 'Verifique sua conexão e tente novamente.', onRetry: fn() },
-  decorators: [Story => <div className="min-h-screen bg-[#111] px-[30px] text-white"><Story /></div>],
+  decorators: [Story => <div className="min-h-screen bg-(--uira-bg) px-[30px] text-white"><Story /></div>],
 } satisfies Meta<typeof BuscaErro>
 
 export default meta

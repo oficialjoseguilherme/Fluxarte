@@ -54,7 +54,7 @@ export default function PerfilPage() {
   }
 
   return (
-    <main className="min-h-screen w-full bg-zinc-950 px-6 py-28 text-white sm:px-12">
+    <main className="min-h-screen w-full bg-zinc-950 px-6 py-28 text-(--uira-text) sm:px-12">
       <div className="mx-auto max-w-3xl">
         <h1 className="text-3xl font-bold">Preferências e Recomendações</h1>
         <p className="mt-2 text-neutral-400">
@@ -77,7 +77,7 @@ export default function PerfilPage() {
                 onClick={() => alternarGenero(id)}
                 className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-150 ${
                   ativo
-                    ? 'bg-destaque-escuro text-white'
+                    ? 'bg-(--uira-primary) text-(--uira-on-primary)'
                     : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700'
                 }`}
               >

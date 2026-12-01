@@ -5,9 +5,41 @@
   include: rating;
 }
 
-@theme {
-  --color-destaque-escuro: #9B5C42;
-  --color-destaque-claro: #A67B5B;
+/* Uirá · paleta Película */
+:root {
+  --uira-bg: #0E0D0C;
+  --uira-surface: #1A1817;
+  --uira-input: #1A1817;
+  --uira-input-border: #6A635D;
+  --uira-text: #F4EFE8;
+  --uira-text-muted: #A8A099;
+  --uira-label: #E6DFD6;
+  --uira-primary: #F4EFE8;
+  --uira-on-primary: #0E0D0C;
+  --uira-secondary: #2A2725;
+  --uira-on-secondary: #F4EFE8;
+  --uira-ghost-bg: #FFFFFF14;
+  --uira-ghost-text: #F4EFE8;
+  --uira-ghost-border: #FFFFFF40;
+  --uira-accent: #EF5A4C;
+  --uira-link: #EF5A4C;
+  --uira-badge: #EF5A4C;
+  --uira-on-badge: #0E0D0C;
+}
+
+@theme inline {
+  --color-neutral-950: var(--uira-bg);
+  --color-neutral-900: var(--uira-bg);
+  --color-neutral-800: var(--uira-surface);
+  --color-neutral-700: var(--uira-secondary);
+  --color-neutral-600: var(--uira-input-border);
+  --color-neutral-500: var(--uira-text-muted);
+  --color-neutral-400: var(--uira-text-muted);
+  --color-neutral-300: var(--uira-label);
+  --color-neutral-200: var(--uira-text);
+  --color-gray-400: var(--uira-text-muted);
+  --color-gray-300: var(--uira-label);
+  --color-zinc-950: var(--uira-bg);
 }
 
 html, body {
@@ -18,15 +50,15 @@ html, body {
 html {
   color-scheme: dark;
   scrollbar-width: thin;
-  scrollbar-color: #4d4d4d transparent;
+  scrollbar-color: var(--uira-input-border) transparent;
 }
 
 /* Safari ainda não suporta scrollbar-color */
 @supports not (scrollbar-color: auto) {
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: #4d4d4d; border-radius: 4px; }
-  ::-webkit-scrollbar-thumb:hover { background: #6b6b6b; }
+  ::-webkit-scrollbar-thumb { background: var(--uira-input-border); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--uira-text-muted); }
 }
 
 @keyframes obra-modal-entrada {
