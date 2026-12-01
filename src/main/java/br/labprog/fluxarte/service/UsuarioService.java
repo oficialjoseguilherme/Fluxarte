@@ -6,7 +6,13 @@ import br.labprog.fluxarte.exceptions.ConflitoException;
 import br.labprog.fluxarte.exceptions.RecursoNaoEncontradoException;
 import br.labprog.fluxarte.exceptions.RegraNegocioException;
 import br.labprog.fluxarte.mapper.UsuarioMapper;
+import br.labprog.fluxarte.model.GeneroObra;
+import br.labprog.fluxarte.model.ObraAudiovisual;
 import br.labprog.fluxarte.model.Usuario;
+import br.labprog.fluxarte.model.enums.NomeGenero;
+import br.labprog.fluxarte.model.enums.UnidadeFederativa;
+import br.labprog.fluxarte.repository.GeneroObraRepository;
+import br.labprog.fluxarte.repository.ObraAudiovisualRepository;
 import br.labprog.fluxarte.repository.UsuarioRepository;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -15,7 +21,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +32,8 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final UsuarioMapper usuarioMapper;
+    private final GeneroObraRepository generoRepository;
+    private final ObraAudiovisualRepository obraRepository;
 
     @Transactional
     public UsuarioResponse cadastrar(UsuarioCadastroRequest request) {
@@ -72,7 +82,7 @@ public class UsuarioService {
     }
 
     @Transactional
-    public UsuarioResponse atualizarPerfil(UUID id, String nomeExibicao, Boolean aceitaConteudoAdulto) {
+    public UsuarioResponse atualizarPerfil(UUID id, String nomeExibicao, Boolean aceitaConteudoAdulto, String estado) {
         Usuario usuario = buscarEntidadePorId(id);
 
         if (nomeExibicao != null && !nomeExibicao.isBlank()) {
@@ -81,9 +91,41 @@ public class UsuarioService {
         if (aceitaConteudoAdulto != null) {
             usuario.setAceitaConteudoAdulto(aceitaConteudoAdulto);
         }
+        if (estado != null) {
+            usuario.setEstado(UnidadeFederativa.normalizarOuLancar(estado));
+        }
 
         Usuario salvo = usuarioRepository.save(usuario);
         return usuarioMapper.toResponse(salvo);
+    }
+
+    @Transactional
+    public UsuarioResponse atualizarPerfil(UUID id, String nomeExibicao, Boolean aceitaConteudoAdulto) {
+        return atualizarPerfil(id, nomeExibicao, aceitaConteudoAdulto, null);
+    }
+
+    @Transactional
+    public Set<Long> atualizarObrasInteresse(UUID id, Set<Long> obraIds) {
+        if (obraIds == null) {
+            throw new RegraNegocioException("A lista de obras de interesse não pode ser nula");
+        }
+        Usuario usuario = buscarEntidadePorId(id);
+        usuario.getFavoritos().clear();
+        for (Long obraId : obraIds) {
+            obraRepository.findById(obraId).ifPresent(usuario.getFavoritos()::add);
+        }
+        Usuario salvo = usuarioRepository.save(usuario);
+        return salvo.getFavoritos().stream()
+                .map(ObraAudiovisual::getId)
+                .collect(Collectors.toSet());
+    }
+
+    @Transactional(readOnly = true)
+    public Set<Long> listarObrasInteresse(UUID id) {
+        Usuario usuario = buscarEntidadePorId(id);
+        return usuario.getFavoritos().stream()
+                .map(ObraAudiovisual::getId)
+                .collect(Collectors.toSet());
     }
 
     @Transactional
@@ -99,5 +141,30 @@ public class UsuarioService {
                 .filter(usuario -> Boolean.TRUE.equals(usuario.getAtivo()))
                 .map(usuario -> passwordEncoder.matches(senha, usuario.getSenhaHash()))
                 .orElse(false);
+    }
+
+    @Transactional
+    public Set<NomeGenero> atualizarGenerosPreferidos(UUID id, Set<NomeGenero> nomesGeneros) {
+        if (nomesGeneros == null) {
+            throw new RegraNegocioException("A lista de gêneros preferidos não pode ser nula");
+        }
+        Usuario usuario = buscarEntidadePorId(id);
+        usuario.getGenerosPreferidos().clear();
+        for (NomeGenero nome : nomesGeneros) {
+            generoRepository.findByNome(nome)
+                    .ifPresent(usuario.getGenerosPreferidos()::add);
+        }
+        Usuario salvo = usuarioRepository.save(usuario);
+        return salvo.getGenerosPreferidos().stream()
+                .map(GeneroObra::getNome)
+                .collect(Collectors.toSet());
+    }
+
+    @Transactional(readOnly = true)
+    public Set<NomeGenero> listarGenerosPreferidos(UUID id) {
+        Usuario usuario = buscarEntidadePorId(id);
+        return usuario.getGenerosPreferidos().stream()
+                .map(GeneroObra::getNome)
+                .collect(Collectors.toSet());
     }
 }

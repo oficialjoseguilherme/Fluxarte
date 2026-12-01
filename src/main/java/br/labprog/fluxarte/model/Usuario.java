@@ -50,6 +50,9 @@ public class Usuario {
     @Builder.Default
     private Boolean aceitaConteudoAdulto = false;
 
+    @Column(name = "estado", length = 2)
+    private String estado;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "tipo_usuario", nullable = false)
     @Builder.Default

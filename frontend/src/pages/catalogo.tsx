@@ -1,105 +1,72 @@
-import { useEffect, useSyncExternalStore } from 'react'
-import { Link, Navigate } from 'react-router'
+import { useEffect, useId, useMemo, useState, useSyncExternalStore } from 'react'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { carregarCatalogo } from '../actions/catalogoActions'
-import { catalogoStore } from '../stores/catalogoStore'
+import { criarSecoes } from '../apis/catalogoDados'
+import { listarGenerosPreferidos, listarObrasInteresse } from '../apis/recomendacaoapi'
 import { authStore } from '../stores/authStore'
+import { catalogoStore } from '../stores/catalogoStore'
+import { ObraDestaque } from '../components/obraDestaque'
+import ObraRowList from '../components/obraRowList'
+import { CatalogoSkeleton } from '../components/catalogoSkeleton'
+import { CatalogoErro } from '../components/catalogoErro'
+import ObraModal from '../components/obraModal'
+import ObraModalHero from '../components/obraModalHero'
+import ObraInfo from '../components/obraInfo'
+import ModalOnboarding from '../components/modalOnboarding'
 
 export default function CatalogoPage() {
-  const { tokens } = useSyncExternalStore(
-    authStore.subscribe,
-    authStore.getSnapshot,
-  )
-
-  const { carregando, erro, obras } = useSyncExternalStore(
-    catalogoStore.subscribe,
-    catalogoStore.getSnapshot,
-  )
-
+  const { tokens } = useSyncExternalStore(authStore.subscribe, authStore.getSnapshot)
+  const { obras, destaque, prateleiras, carregando, erro } = useSyncExternalStore(catalogoStore.subscribe, catalogoStore.getSnapshot)
   const accessToken = tokens?.accessToken
+  const sections = useMemo(() => criarSecoes(obras, prateleiras), [obras, prateleiras])
+  const [searchParams, setSearchParams] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const tituloId = useId()
+  const obraId = Number(searchParams.get('obra'))
+  const obraSelecionada = useMemo(() => obras.find(obra => obra.id === obraId) ?? null, [obras, obraId])
+  const [precisaOnboarding, setPrecisaOnboarding] = useState(false)
 
   useEffect(() => {
-    if (accessToken) {
-      void carregarCatalogo()
-    }
+    if (accessToken) void carregarCatalogo()
   }, [accessToken])
 
-  if (!tokens) {
-    return <Navigate to="/login" replace />
+  useEffect(() => {
+    if (!accessToken) return
+    void Promise.all([
+      listarGenerosPreferidos(accessToken),
+      listarObrasInteresse(accessToken),
+    ]).then(([generos, obrasInteresse]) => {
+      if (generos.length === 0 && obrasInteresse.length === 0) {
+        setPrecisaOnboarding(true)
+      }
+    })
+  }, [accessToken])
+
+  if (!accessToken) return <Navigate to="/login" replace />
+
+  function fecharObra() {
+    if (location.state?.abertoPeloCatalogo) navigate(-1)
+    else setSearchParams(params => { params.delete('obra'); return params }, { replace: true })
   }
 
-  return (
-    <main className="min-h-screen w-full bg-zinc-950 px-6 py-8 text-white">
-      <h1 className="mb-8 text-3xl font-bold">Catálogo Fluxarte</h1>
-
-      {carregando && (
-        <p role="status">Carregando catálogo…</p>
+  return <>
+      {carregando ? <CatalogoSkeleton /> : erro ? <CatalogoErro mensagem={erro} onRetry={() => void carregarCatalogo()} /> : <>
+        {destaque ? <ObraDestaque item={destaque} /> : <h1 className="px-4 pb-10 pt-32 text-4xl font-bold sm:px-8">Acervo Uirá</h1>}
+        {obras.length > 0 ? <ObraRowList sections={sections} overlap={!!destaque} /> : <p role="status" className="px-4 pb-20 text-neutral-400 sm:px-8">Nenhuma obra disponível no catálogo.</p>}
+      </>}
+      <ObraModal aberto={!!obraSelecionada} onFechar={fecharObra} tituloId={tituloId}>
+        {obraSelecionada && <><ObraModalHero obra={obraSelecionada} tituloId={tituloId} /><ObraInfo obra={obraSelecionada} /></>}
+      </ObraModal>
+      {precisaOnboarding && accessToken && obras.length > 0 && (
+        <ModalOnboarding
+          accessToken={accessToken}
+          obras={obras}
+          onConcluido={() => {
+            setPrecisaOnboarding(false)
+            void carregarCatalogo()
+          }}
+        />
       )}
-
-      {erro && (
-        <div role="alert">
-          <p className="text-red-400">{erro}</p>
-
-          <button
-            type="button"
-            onClick={() => void carregarCatalogo()}
-            className="mt-4 rounded bg-red-600 px-4 py-2"
-          >
-            Tentar novamente
-          </button>
-        </div>
-      )}
-
-      {!carregando && !erro && obras.length === 0 && (
-        <p>Nenhuma obra cadastrada.</p>
-      )}
-
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {obras.map((obra) => (
-          <article
-            key={obra.id}
-            className="overflow-hidden rounded-lg bg-zinc-900"
-          >
-            {obra.posterUrl ? (
-              <img
-                src={obra.posterUrl}
-                alt={`Capa de ${obra.titulo}`}
-                loading="lazy"
-                className="aspect-video w-full object-cover"
-                onError={(event) => {
-                  event.currentTarget.hidden = true
-                }}
-              />
-            ) : (
-              <div className="flex aspect-video items-center justify-center bg-zinc-800 text-zinc-400">
-                Sem capa
-              </div>
-            )}
-
-            <div className="p-4">
-              <h2 className="text-lg font-semibold">
-                {obra.titulo}
-              </h2>
-
-              <p className="mt-2 line-clamp-3 text-sm text-zinc-400">
-                {obra.sinopse || 'Sinopse não disponível.'}
-              </p>
-
-              {obra.exibivel ? (
-                <Link
-                  to={`/assistir/${obra.id}`}
-                  className="mt-4 inline-block rounded bg-red-600 px-4 py-2 hover:bg-red-700"
-                >
-                  Assistir
-                </Link>
-              ) : (
-                <p className="mt-4 text-sm text-zinc-500">
-                  Reprodução indisponível
-                </p>
-              )}
-            </div>
-          </article>
-        ))}
-      </div>
-    </main>
-  )
+  </>
 }

@@ -13,9 +13,22 @@ public record UsuarioResponse(
     LocalDate dataNascimento,
     Boolean aceitaConteudoAdulto,
     TipoUsuario tipoUsuario,
-    Boolean ativo
+    Boolean ativo,
+    String estado
 ) {
+    public UsuarioResponse(
+            UUID id,
+            String nome,
+            String email,
+            String nomeExibicao,
+            LocalDate dataNascimento,
+            Boolean aceitaConteudoAdulto,
+            TipoUsuario tipoUsuario,
+            Boolean ativo) {
+        this(id, nome, email, nomeExibicao, dataNascimento, aceitaConteudoAdulto, tipoUsuario, ativo, null);
+    }
+
     public UsuarioResponse(UUID id, String nomeExibicao, TipoUsuario tipoUsuario) {
-        this(id, null, null, nomeExibicao, null, null, tipoUsuario, null);
+        this(id, null, null, nomeExibicao, null, null, tipoUsuario, null, null);
     }
 }

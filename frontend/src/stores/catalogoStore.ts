@@ -1,16 +1,20 @@
 import { dispatcher } from '../dispatchers/dispatcher'
-import type { Obra } from '../types/obra'
+import type { Obra, PrateleiraRecomendacao } from '../types/catalog'
 
 interface CatalogoState {
   carregando: boolean
   erro: string | null
   obras: Obra[]
+  destaque: Obra | null
+  prateleiras: PrateleiraRecomendacao[]
 }
 
 let estado: CatalogoState = {
   carregando: false,
   erro: null,
   obras: [],
+  destaque: null,
+  prateleiras: [],
 }
 
 const listeners = new Set<() => void>()
@@ -22,6 +26,8 @@ dispatcher.register((action) => {
         carregando: true,
         erro: null,
         obras: [],
+        destaque: null,
+        prateleiras: [],
       }
       break
 
@@ -30,6 +36,8 @@ dispatcher.register((action) => {
         carregando: false,
         erro: null,
         obras: action.obras,
+        destaque: action.destaque,
+        prateleiras: action.prateleiras ?? [],
       }
       break
 
@@ -38,6 +46,8 @@ dispatcher.register((action) => {
         carregando: false,
         erro: action.mensagem,
         obras: [],
+        destaque: null,
+        prateleiras: [],
       }
       break
 
