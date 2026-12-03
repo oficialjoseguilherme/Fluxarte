@@ -1,33 +1,49 @@
+@import url("https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
+
+@layer base {
+  html {
+    font-family: var(--uira-font-body);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--uira-font-title);
+    font-weight: var(--uira-title-weight);
+  }
+}
 
 @plugin "daisyui" {
   themes: false;
   include: rating;
 }
 
-/* Uirá · paleta Película */
+/* Uirá · paleta Portal */
 :root {
-  --uira-bg: #0E0D0C;
-  --uira-surface: #1A1817;
-  --uira-input: #1A1817;
-  --uira-input-border: #6A635D;
-  --uira-text: #F4EFE8;
-  --uira-text-muted: #A8A099;
-  --uira-label: #E6DFD6;
-  --uira-primary: #F4EFE8;
-  --uira-on-primary: #0E0D0C;
-  --uira-secondary: #2A2725;
-  --uira-on-secondary: #F4EFE8;
-  --uira-ghost-bg: #FFFFFF14;
-  --uira-ghost-text: #F4EFE8;
-  --uira-ghost-border: #FFFFFF40;
-  --uira-accent: #EF5A4C;
-  --uira-link: #EF5A4C;
-  --uira-badge: #EF5A4C;
-  --uira-on-badge: #0E0D0C;
+  --uira-bg: #F8F5F6;
+  --uira-surface: #FFFFFF;
+  --uira-input: #FFFFFF;
+  --uira-input-border: #8E7A81;
+  --uira-text: #241418;
+  --uira-text-muted: #6B5A60;
+  --uira-label: #3A262D;
+  --uira-primary: #8C0333;
+  --uira-on-primary: #FFFFFF;
+  --uira-secondary: #EFE3E7;
+  --uira-on-secondary: #8C0333;
+  --uira-ghost-bg: #24141810;
+  --uira-ghost-text: #241418;
+  --uira-ghost-border: #24141840;
+  --uira-accent: #8C0333;
+  --uira-link: #8C0333;
+  --uira-badge: #C99F5A;
+  --uira-on-badge: #1C1206;
+  --uira-font-title: 'Fira Sans', ui-sans-serif, system-ui, sans-serif;
+  --uira-font-body: 'Fira Sans', ui-sans-serif, system-ui, sans-serif;
+  --uira-title-weight: 700;
 }
 
 @theme inline {
+  --font-sans: var(--uira-font-body);
   --color-neutral-950: var(--uira-bg);
   --color-neutral-900: var(--uira-bg);
   --color-neutral-800: var(--uira-surface);
@@ -46,9 +62,9 @@ html, body {
   width: 100%;
 }
 
-/* Barra de rolagem escura e fina; scrollbar-color é herdado, então vale também para o modal */
+/* A cor da barra de rolagem é herdada pelo modal. */
 html {
-  color-scheme: dark;
+  color-scheme: light;
   scrollbar-width: thin;
   scrollbar-color: var(--uira-input-border) transparent;
 }

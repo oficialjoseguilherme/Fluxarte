@@ -24,7 +24,7 @@ export default function AvaliacaoObra({ obraId }: { obraId: number }) {
   return (
     <section className="mt-6 space-y-3 text-sm" aria-labelledby={grupoId}>
       <div>
-        <h3 id={grupoId} className="font-semibold">Avaliações</h3>
+        <h3 id={grupoId}>Avaliações</h3>
         <p className="text-neutral-400">Dados de demonstração</p>
         <p className="mt-1 text-neutral-200" aria-live="polite">
           {media === null ? 'Ainda sem avaliações' : `${formatoMedia.format(media)} de 5 · ${total} avaliações`}
