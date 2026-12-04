@@ -34,7 +34,7 @@ export default function ObraRow({ section }: { section: CatalogSection }) {
   if (!section.obras.length) return null
   return (
     <section id={section.url} aria-labelledby={`${id}-titulo`} className="group relative mb-[30px] scroll-mt-24">
-      <h2 id={`${id}-titulo`} className="mb-0 ml-[30px] text-2xl font-bold">{section.titulo}</h2>
+      <h2 id={`${id}-titulo`} className="mb-1 ml-5 text-lg font-bold">{section.titulo}</h2>
       <RowArrow direction="left" label={`Voltar em ${section.titulo}`} controls={id} disabled={moving} onClick={() => move(-1)} />
       <RowArrow direction="right" label={`Avançar em ${section.titulo}`} controls={id} disabled={moving} onClick={() => move(1)} />
       <div id={id} className="overflow-x-hidden pl-[30px]">

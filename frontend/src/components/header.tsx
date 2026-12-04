@@ -1,23 +1,19 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
-import { useScrolledPast } from '../actions/useScrolledPast'
 import IconButton from './iconButton'
 import { NAV_ITEMS } from '../utils/navItens'
 
 const NOTIFICATION_COUNT = 8
-
-
 export default function Header({ campoBusca }: { campoBusca?: ReactNode }) {
-  const scrolled = useScrolledPast()
   return (
-    <header className={`fixed inset-x-0 top-0 z-[999] h-[68px] items-center gap-x-5 px-[30px] text-white transition-[background-color] duration-[400ms] ease-[ease] max-[760px]:px-[15px] ${campoBusca ? 'grid grid-cols-[minmax(0,1fr)_280px_auto] max-[760px]:h-[120px] max-[760px]:grid-cols-[minmax(0,1fr)_auto] max-[760px]:grid-rows-[68px_52px]' : 'flex justify-between'} ${scrolled ? 'bg-(--uira-surface)' : 'bg-[linear-gradient(to_bottom,rgba(0,0,0,0.75),transparent)]'}`}>
+    <header className={`fixed inset-x-0 top-0 z-[999] h-[68px] items-center gap-x-5 bg-(--uira-primary) px-5 text-(--uira-on-primary) max-[760px]:px-[15px] ${campoBusca ? 'grid grid-cols-[minmax(0,1fr)_280px_auto] max-[760px]:h-[120px] max-[760px]:grid-cols-[minmax(0,1fr)_auto] max-[760px]:grid-rows-[68px_52px]' : 'flex justify-between'}`}>
       <div className="flex min-w-0 flex-1 items-center gap-6">
         <NavLink to="/catalogo" aria-label="Uirá — início" className="flex shrink-0 items-center rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
           <img src="/uira-logo.png" alt="Uirá" width={94} height={52} className="h-[52px] w-[94px] object-contain object-center max-[760px]:h-[44px] max-[760px]:w-[80px]" />
         </NavLink>
-        <nav aria-label="Principal" className="min-w-0 overflow-hidden max-[1100px]:hidden">
+        <nav aria-label="Principal" className="min-w-0 overflow-hidden max-[820px]:hidden">
           <ul className="m-0 flex list-none items-center gap-1 p-0">
-            {NAV_ITEMS.map(item => <li key={item.path}><NavLink to={item.path} className={({ isActive }) => `block whitespace-nowrap rounded-full px-[14px] py-[7px] text-sm transition-[color,background-color] duration-200 hover:text-white ${isActive ? 'bg-(--uira-ghost-bg) font-bold text-(--uira-ghost-text)' : 'text-(--uira-label)'}`}>{item.label}</NavLink></li>)}
+            {NAV_ITEMS.map(item => <li key={item.path}><NavLink to={item.path} className={({ isActive }) => `block whitespace-nowrap rounded-full px-2 py-[7px] text-xs font-semibold transition-colors hover:bg-white/15 ${isActive ? 'bg-white/15' : 'text-(--uira-on-primary)'}`}>{item.label}</NavLink></li>)}
           </ul>
         </nav>
       </div>

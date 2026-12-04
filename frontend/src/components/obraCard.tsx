@@ -15,8 +15,13 @@ export default function ObraCard({ obra, emGrade = false, preservarParametros = 
   parametros.set('obra', String(obra.id))
   return <article className={`${emGrade ? 'min-w-0' : 'shrink-0'} p-1`} style={emGrade ? undefined : { width: OBRA_CARD_WIDTH }}>
     <Link to={{ search: `?${parametros}` }} state={preservarParametros ? { abertoPelaBusca: true } : { abertoPeloCatalogo: true }} aria-label={`${obra.titulo} — mais informações`} className="group block rounded">
-      <div className="overflow-hidden rounded bg-neutral-800"><ObraImagem src={obra.posterUrl} alt={`Pôster de ${obra.titulo}`} className="aspect-[16/9] w-full object-cover transition-transform duration-200 group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none" /></div>
-      <h3 className="mt-2 line-clamp-2 text-sm leading-snug">{obra.titulo}</h3>
+      <div className="relative overflow-hidden rounded bg-neutral-800">
+        <ObraImagem src={obra.posterUrl} alt={`Pôster de ${obra.titulo}`} className="aspect-[16/9] w-full object-cover transition-transform duration-200 group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none" />
+        {!emGrade && <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black via-black/70 to-transparent px-2 pt-5 pb-2 text-white">
+          <h3 className="line-clamp-2 text-xs leading-snug">{obra.titulo}</h3>
+        </div>}
+      </div>
+      {emGrade && <h3 className="mt-2 line-clamp-2 text-sm leading-snug">{obra.titulo}</h3>}
       {obra.duracao && <p className="mt-1 text-xs text-neutral-400">{obra.duracao}</p>}
     </Link>
   </article>

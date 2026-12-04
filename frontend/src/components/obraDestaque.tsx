@@ -8,24 +8,24 @@ export function ObraDestaque({ item }: { item: Obra }) {
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const src  = item.bannerUrl ?? item.posterUrl;
   const year = item.anoProducao;
-  const actionClass = 'inline-flex items-center gap-2 rounded px-5 py-3 font-bold transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white';
+  const actionClass = 'inline-flex items-center gap-2 rounded px-4 py-2 text-sm font-bold transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--uira-accent)';
   return (
-    <section className="relative isolate flex min-h-[80vh] items-center overflow-hidden bg-neutral-900 sm:min-h-screen">
+    <section className="relative isolate flex items-center overflow-hidden bg-(--uira-bg) text-(--uira-text)">
       {src && failedSource !== src && <img src={src} alt="Foto" onError={() => setFailedSource(src)} className="absolute inset-0 -z-20 h-full w-full object-cover" />}
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,var(--uira-bg)_0%,transparent_42%),linear-gradient(to_right,rgb(0_0_0_/_0.72)_0%,rgb(0_0_0_/_0.40)_37%,transparent_82%)]" />
-      <div className="w-full px-4 pb-24 pt-36 sm:px-8 sm:pb-36">
-        <h1 className="max-w-3xl text-4xl font-bold sm:text-6xl">{item.titulo}</h1>
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,var(--uira-bg)_0%,transparent_42%),linear-gradient(to_right,var(--uira-bg)_0%,color-mix(in_srgb,var(--uira-bg)_88%,transparent)_35%,transparent_100%)]" />
+      <div className="w-full px-4 pb-8 pt-24 sm:px-5 sm:pt-26">
+        <h1 className="max-w-3xl text-4xl font-bold sm:text-5xl">{item.titulo}</h1>
         <div className="mt-4 flex flex-wrap items-center gap-4 font-bold">
           <ClassificacaoBadge classificacao={item.classificacaoIndicativa} />
           {year && <span>{year}</span>}
         </div>
-        <p className="mt-4 max-w-xl text-base text-neutral-300 sm:text-xl">{item.sinopse ? (item.sinopse.length > 250 ? `${item.sinopse.slice(0, 247)}…` : item.sinopse) : 'Sinopse indisponível.'}</p>
+        <p className="mt-4 max-w-md text-sm leading-relaxed text-(--uira-text)">{item.sinopse ? (item.sinopse.length > 250 ? `${item.sinopse.slice(0, 247)}…` : item.sinopse) : 'Sinopse indisponível.'}</p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link to={`/assistir/${item.id}`} className={`${actionClass} bg-(--uira-primary) text-(--uira-on-primary)`}>Assistir</Link>
-          <Link to={{ search: `?obra=${item.id}` }} state={{ abertoPeloCatalogo: true }} className={`${actionClass} border border-(--uira-ghost-border) bg-(--uira-ghost-bg) text-(--uira-ghost-text)`}>ⓘ Mais informações</Link>
+          <Link to={{ search: `?obra=${item.id}` }} state={{ abertoPeloCatalogo: true }} className={`${actionClass} bg-(--uira-secondary) text-(--uira-on-secondary)`}>ⓘ Mais informações</Link>
           <FavoritoButton key={item.id} obra={item} />
         </div>
-        {!!item.generos.length && <p className="mt-4 max-w-xl text-sm text-neutral-400"><strong>Gêneros: </strong>{item.generos.join(', ')}</p>}
+        {!!item.generos.length && <p className="mt-4 max-w-xl text-xs text-(--uira-text-muted)"><strong className="text-(--uira-accent)">Gêneros: </strong>{item.generos.join(', ')}</p>}
       </div>
     </section>
   );

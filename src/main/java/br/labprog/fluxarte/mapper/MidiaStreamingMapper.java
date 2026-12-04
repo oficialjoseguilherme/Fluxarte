@@ -12,6 +12,7 @@ public interface MidiaStreamingMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "obra", ignore = true)
+    @Mapping(target = "playerExternoUrl", ignore = true)
     @Mapping(target = "atualizadoEm", ignore = true)
     @Mapping(target = "progressos", ignore = true)
     @Mapping(target = "historicos", ignore = true)
@@ -19,6 +20,7 @@ public interface MidiaStreamingMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "obra", ignore = true)
+    @Mapping(target = "playerExternoUrl", ignore = true)
     @Mapping(target = "atualizadoEm", ignore = true)
     @Mapping(target = "progressos", ignore = true)
     @Mapping(target = "historicos", ignore = true)

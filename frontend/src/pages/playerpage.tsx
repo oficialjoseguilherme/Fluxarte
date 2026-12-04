@@ -7,9 +7,12 @@ import { resolverPlayerEduplay } from '../utils/eduplay'
 import IconButton from '../components/iconButton'
 import PlayerEduplay from '../components/playerEduplay'
 import PlayerIndisponivel from '../components/playerIndisponivel'
+import Button from '../components/button'
+import { urlHttps } from '../utils/urlHttps'
 
 type Resultado =
   | { obraId: number; tipo: 'pronto'; src: string }
+  | { obraId: number; tipo: 'externo'; url: string }
   | { obraId: number; tipo: 'indisponivel'; mensagem?: string }
 
 export default function PlayerPage() {
@@ -29,6 +32,11 @@ export default function PlayerPage() {
     let ativo = true
     buscarMidiaPrincipal(obraId, accessToken)
       .then(midia => {
+        const externo = urlHttps(midia?.playerExternoUrl)
+        if (externo) {
+          if (ativo) setResultado({ obraId, tipo: 'externo', url: externo })
+          return
+        }
         const src = midia?.playerType === 'EMBED' ? resolverPlayerEduplay(midia.eduplayEmbedUrl) : null
         if (ativo) setResultado(src ? { obraId, tipo: 'pronto', src } : { obraId, tipo: 'indisponivel' })
       })
@@ -54,6 +62,9 @@ export default function PlayerPage() {
     </IconButton>
     {estado.tipo === 'carregando' && <div role="status" className="flex h-full items-center justify-center text-neutral-400">Carregando…</div>}
     {estado.tipo === 'pronto' && <PlayerEduplay src={estado.src} titulo={titulo} />}
+    {estado.tipo === 'externo' && <div className="grid h-full place-content-center">
+      <Button href={estado.url}>Abrir no Guarnicê</Button>
+    </div>}
     {estado.tipo === 'indisponivel' && <PlayerIndisponivel titulo={titulo} mensagem={estado.mensagem} onVoltar={voltar} />}
   </main>
 }
