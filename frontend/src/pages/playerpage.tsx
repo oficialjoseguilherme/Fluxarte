@@ -9,36 +9,37 @@ import PlayerEduplay from '../components/playerEduplay'
 import PlayerIndisponivel from '../components/playerIndisponivel'
 
 type Resultado =
-  | { obraId: number; tipo: 'pronto'; src: string }
-  | { obraId: number; tipo: 'indisponivel'; mensagem?: string }
+    | { obraId: number; tipo: 'pronto'; src: string }
+    | { obraId: number; tipo: 'indisponivel'; mensagem?: string }
 
 export default function PlayerPage() {
   const { id } = useParams()
   const obraId = Number(id)
   const navigate = useNavigate()
-  const { tokens } = useSyncExternalStore(authStore.subscribe, authStore.getSnapshot)
+  const { tokens, visitante } = useSyncExternalStore(authStore.subscribe, authStore.getSnapshot)
   const { obras } = useSyncExternalStore(catalogoStore.subscribe, catalogoStore.getSnapshot)
   const accessToken = tokens?.accessToken
+  const temAcesso = !!accessToken || visitante
   const titulo = obras.find(obra => obra.id === obraId)?.titulo ?? 'Esta obra'
   const [resultado, setResultado] = useState<Resultado | null>(null)
   // Enquanto não chega o resultado desta obra, a tela fica em "carregando"
   const estado = resultado?.obraId === obraId ? resultado : { tipo: 'carregando' as const }
 
   useEffect(() => {
-    if (!accessToken || !(obraId > 0)) return
+    if (!temAcesso || !(obraId > 0)) return
     let ativo = true
     buscarMidiaPrincipal(obraId, accessToken)
-      .then(midia => {
-        const src = midia?.playerType === 'EMBED' ? resolverPlayerEduplay(midia.eduplayEmbedUrl) : null
-        if (ativo) setResultado(src ? { obraId, tipo: 'pronto', src } : { obraId, tipo: 'indisponivel' })
-      })
-      .catch((error: unknown) => {
-        if (ativo) setResultado({ obraId, tipo: 'indisponivel', mensagem: error instanceof Error ? error.message : undefined })
-      })
+        .then(midia => {
+          const src = midia?.playerType === 'EMBED' ? resolverPlayerEduplay(midia.eduplayEmbedUrl) : null
+          if (ativo) setResultado(src ? { obraId, tipo: 'pronto', src } : { obraId, tipo: 'indisponivel' })
+        })
+        .catch((error: unknown) => {
+          if (ativo) setResultado({ obraId, tipo: 'indisponivel', mensagem: error instanceof Error ? error.message : undefined })
+        })
     return () => { ativo = false }
-  }, [obraId, accessToken])
+  }, [obraId, temAcesso, accessToken])
 
-  if (!accessToken) return <Navigate to="/login" replace />
+  if (!temAcesso) return <Navigate to="/login" replace />
   if (!(obraId > 0)) return <Navigate to="/catalogo" replace />
 
   // Volta para onde o usuário estava (o modal da obra); se a página foi aberta direto, vai ao catálogo

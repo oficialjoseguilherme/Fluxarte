@@ -19,9 +19,9 @@ export async function entrar(dados: LoginRequest): Promise<void> {
     dispatcher.dispatch({
       type: 'LOGIN_FALHOU',
       mensagem:
-        error instanceof Error
-          ? error.message
-          : 'Não foi possível entrar.',
+          error instanceof Error
+              ? error.message
+              : 'Não foi possível entrar.',
     })
 
     return
@@ -37,6 +37,11 @@ export function resetarLogin(): void {
   dispatcher.dispatch({ type: 'LOGIN_RESETADO' })
 }
 
+// Entra no catalogo sem conta: nao ha token, so a marca de visitante no store
+export function entrarComoVisitante(): void {
+  dispatcher.dispatch({ type: 'VISITANTE_ENTROU' })
+}
+
 export async function cadastrar(dados: registerRequest): Promise<void> {
   if (cadastroStore.getSnapshot().enviando) return
 
@@ -48,9 +53,9 @@ export async function cadastrar(dados: registerRequest): Promise<void> {
     dispatcher.dispatch({
       type: 'CADASTRO_FALHOU',
       mensagem:
-        error instanceof Error
-          ? error.message
-          : 'Não foi possível realizar o cadastro.',
+          error instanceof Error
+              ? error.message
+              : 'Não foi possível realizar o cadastro.',
     })
 
     return

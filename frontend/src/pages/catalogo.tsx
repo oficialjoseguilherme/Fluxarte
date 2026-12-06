@@ -15,9 +15,10 @@ import ObraInfo from '../components/obraInfo'
 import ModalOnboarding from '../components/modalOnboarding'
 
 export default function CatalogoPage() {
-  const { tokens } = useSyncExternalStore(authStore.subscribe, authStore.getSnapshot)
+  const { tokens, visitante } = useSyncExternalStore(authStore.subscribe, authStore.getSnapshot)
   const { obras, destaque, prateleiras, carregando, erro } = useSyncExternalStore(catalogoStore.subscribe, catalogoStore.getSnapshot)
   const accessToken = tokens?.accessToken
+  const temAcesso = !!accessToken || visitante
   const sections = useMemo(() => criarSecoes(obras, prateleiras), [obras, prateleiras])
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
@@ -28,8 +29,8 @@ export default function CatalogoPage() {
   const [precisaOnboarding, setPrecisaOnboarding] = useState(false)
 
   useEffect(() => {
-    if (accessToken) void carregarCatalogo()
-  }, [accessToken])
+    if (temAcesso) void carregarCatalogo()
+  }, [temAcesso])
 
   useEffect(() => {
     if (!accessToken) return
@@ -43,7 +44,7 @@ export default function CatalogoPage() {
     })
   }, [accessToken])
 
-  if (!accessToken) return <Navigate to="/login" replace />
+  if (!temAcesso) return <Navigate to="/login" replace />
 
   function fecharObra() {
     if (location.state?.abertoPeloCatalogo) navigate(-1)
@@ -51,22 +52,22 @@ export default function CatalogoPage() {
   }
 
   return <>
-      {carregando ? <CatalogoSkeleton /> : erro ? <CatalogoErro mensagem={erro} onRetry={() => void carregarCatalogo()} /> : <>
-        {destaque ? <ObraDestaque item={destaque} /> : <h1 className="px-4 pb-10 pt-32 text-4xl font-bold sm:px-8">Acervo Uirá</h1>}
-        {obras.length > 0 ? <ObraRowList sections={sections} overlap={!!destaque} /> : <p role="status" className="px-4 pb-20 text-neutral-400 sm:px-8">Nenhuma obra disponível no catálogo.</p>}
-      </>}
-      <ObraModal aberto={!!obraSelecionada} onFechar={fecharObra} tituloId={tituloId}>
-        {obraSelecionada && <><ObraModalHero obra={obraSelecionada} tituloId={tituloId} /><ObraInfo obra={obraSelecionada} /></>}
-      </ObraModal>
-      {precisaOnboarding && accessToken && obras.length > 0 && (
+    {carregando ? <CatalogoSkeleton /> : erro ? <CatalogoErro mensagem={erro} onRetry={() => void carregarCatalogo()} /> : <>
+      {destaque ? <ObraDestaque item={destaque} /> : <h1 className="px-4 pb-10 pt-32 text-4xl font-bold sm:px-8">Acervo Uirá</h1>}
+      {obras.length > 0 ? <ObraRowList sections={sections} overlap={!!destaque} /> : <p role="status" className="px-4 pb-20 text-neutral-400 sm:px-8">Nenhuma obra disponível no catálogo.</p>}
+    </>}
+    <ObraModal aberto={!!obraSelecionada} onFechar={fecharObra} tituloId={tituloId}>
+      {obraSelecionada && <><ObraModalHero obra={obraSelecionada} tituloId={tituloId} /><ObraInfo obra={obraSelecionada} /></>}
+    </ObraModal>
+    {precisaOnboarding && accessToken && obras.length > 0 && (
         <ModalOnboarding
-          accessToken={accessToken}
-          obras={obras}
-          onConcluido={() => {
-            setPrecisaOnboarding(false)
-            void carregarCatalogo()
-          }}
+            accessToken={accessToken}
+            obras={obras}
+            onConcluido={() => {
+              setPrecisaOnboarding(false)
+              void carregarCatalogo()
+            }}
         />
-      )}
+    )}
   </>
 }

@@ -5,12 +5,14 @@ interface AuthState {
   enviando: boolean
   erro: string | null
   tokens: TokenResponse | null
+  visitante: boolean
 }
 
 let estado: AuthState = {
   enviando: false,
   erro: null,
   tokens: null,
+  visitante: false,
 }
 
 const listeners = new Set<() => void>()
@@ -34,11 +36,13 @@ dispatcher.register((action) => {
         enviando: false,
         erro: null,
         tokens: action.tokens,
+        visitante: false,
       }
       break
 
     case 'LOGIN_FALHOU':
       estado = {
+        ...estado,
         enviando: false,
         erro: action.mensagem,
         tokens: null,
@@ -50,6 +54,15 @@ dispatcher.register((action) => {
         ...estado,
         enviando: false,
         erro: null,
+      }
+      break
+
+    case 'VISITANTE_ENTROU':
+      estado = {
+        enviando: false,
+        erro: null,
+        tokens: null,
+        visitante: true,
       }
       break
 

@@ -2,19 +2,21 @@ import type { Obra, PrateleiraRecomendacao } from '../types/catalog'
 import type { TokenResponse } from '../apis/authapi'
 
 export type AppAction =
-  | { type: 'CADASTRO_INICIADO' }
-  | { type: 'CADASTRO_FALHOU'; mensagem: string }
-  | { type: 'CADASTRO_SUCESSO' }
-  | { type: 'CADASTRO_RESETADO' }
+    | { type: 'CADASTRO_INICIADO' }
+    | { type: 'CADASTRO_FALHOU'; mensagem: string }
+    | { type: 'CADASTRO_SUCESSO' }
+    | { type: 'CADASTRO_RESETADO' }
 
-  | { type: 'LOGIN_INICIADO' }
-  | { type: 'LOGIN_SUCESSO'; tokens: TokenResponse }
-  | { type: 'LOGIN_FALHOU'; mensagem: string }
-  | { type: 'LOGIN_RESETADO' }
+    | { type: 'LOGIN_INICIADO' }
+    | { type: 'LOGIN_SUCESSO'; tokens: TokenResponse }
+    | { type: 'LOGIN_FALHOU'; mensagem: string }
+    | { type: 'LOGIN_RESETADO' }
 
-  | { type: 'CATALOGO_INICIADO'}
-  | { type: 'CATALOGO_SUCESSO'; obras: Obra[]; destaque: Obra | null; prateleiras?: PrateleiraRecomendacao[] }
-  | { type: 'CATALOGO_FALHOU'; mensagem: string }
+    | { type: 'VISITANTE_ENTROU' }
+
+    | { type: 'CATALOGO_INICIADO'}
+    | { type: 'CATALOGO_SUCESSO'; obras: Obra[]; destaque: Obra | null; prateleiras?: PrateleiraRecomendacao[] }
+    | { type: 'CATALOGO_FALHOU'; mensagem: string }
 
 type ActionHandler = (action: AppAction) => void
 
