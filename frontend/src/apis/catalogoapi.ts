@@ -1,12 +1,10 @@
 import type { Obra } from '../types/catalog'
 
 export async function listarObras(
-  accessToken: string,
+    accessToken?: string,
 ): Promise<Obra[]> {
   const response = await fetch('/api/obras', {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
+    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
   })
 
   const data = await response.json().catch(() => null)
@@ -16,7 +14,7 @@ export async function listarObras(
       throw new Error(data.mensagem)
     }
     else {
-        throw new Error('Não foi possível carregar o catálogo.')
+      throw new Error('Não foi possível carregar o catálogo.')
     }
   }
 

@@ -8,8 +8,9 @@ import type { Obra } from '../types/catalog'
 
 export async function carregarCatalogo(): Promise<void> {
   if (catalogoStore.getSnapshot().carregando) return
-  const accessToken = authStore.getSnapshot().tokens?.accessToken
-  if (!accessToken) {
+  const { tokens, visitante } = authStore.getSnapshot()
+  const accessToken = tokens?.accessToken
+  if (!accessToken && !visitante) {
     dispatcher.dispatch({ type: 'CATALOGO_FALHOU', mensagem: 'Entre na sua conta para acessar o catálogo.' })
     return
   }
@@ -17,7 +18,8 @@ export async function carregarCatalogo(): Promise<void> {
   try {
     const [obras, recomendacaoHome] = await Promise.all([
       listarObras(accessToken),
-      buscarRecomendacoesHome(accessToken).catch(() => null),
+      // Visitante nao tem recomendacoes personalizadas
+      accessToken ? buscarRecomendacoesHome(accessToken).catch(() => null) : Promise.resolve(null),
     ])
     let destaque: Obra | null = null
     if (recomendacaoHome?.destaque) {

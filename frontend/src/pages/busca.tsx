@@ -10,9 +10,9 @@ import ObraModalHero from '../components/obraModalHero'
 import ObraInfo from '../components/obraInfo'
 
 export default function BuscaPage() {
-  const { tokens } = useSyncExternalStore(authStore.subscribe, authStore.getSnapshot)
+  const { tokens, visitante } = useSyncExternalStore(authStore.subscribe, authStore.getSnapshot)
   const { obras, carregando, erro } = useSyncExternalStore(catalogoStore.subscribe, catalogoStore.getSnapshot)
-  const accessToken = tokens?.accessToken
+  const temAcesso = !!tokens?.accessToken || visitante
   const [searchParams, setSearchParams] = useSearchParams()
   const { consulta, alterarConsulta } = useBuscaParams()
   const location = useLocation()
@@ -22,8 +22,8 @@ export default function BuscaPage() {
   const obraSelecionada = useMemo(() => obras.find(obra => obra.id === obraId) ?? null, [obras, obraId])
 
   useEffect(() => {
-    if (accessToken) void carregarCatalogo()
-  }, [accessToken])
+    if (temAcesso) void carregarCatalogo()
+  }, [temAcesso])
 
   function fecharObra() {
     if (location.state?.abertoPelaBusca) navigate(-1)
@@ -32,8 +32,8 @@ export default function BuscaPage() {
 
   return <>
     <BuscaConteudo obras={obras} consulta={consulta} carregando={carregando} erro={erro}
-      onRetry={() => void carregarCatalogo()}
-      onConsulta={alterarConsulta} />
+                   onRetry={() => void carregarCatalogo()}
+                   onConsulta={alterarConsulta} />
     <ObraModal aberto={!!obraSelecionada} onFechar={fecharObra} tituloId={tituloId}>
       {obraSelecionada && <><ObraModalHero obra={obraSelecionada} tituloId={tituloId} /><ObraInfo obra={obraSelecionada} /></>}
     </ObraModal>
