@@ -18,6 +18,10 @@ import java.util.stream.Collectors;
 public interface ObraAudiovisualMapper {
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "origem", ignore = true)
+    @Mapping(target = "idExterno", ignore = true)
+    @Mapping(target = "duracaoSegundos", ignore = true)
+    @Mapping(target = "estadoOrigem", ignore = true)
     @Mapping(target = "criadoEm", ignore = true)
     @Mapping(target = "atualizadoEm", ignore = true)
     @Mapping(target = "generos", ignore = true)
@@ -29,6 +33,10 @@ public interface ObraAudiovisualMapper {
     ObraAudiovisual toEntity(ObraAudiovisualRequest request);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "origem", ignore = true)
+    @Mapping(target = "idExterno", ignore = true)
+    @Mapping(target = "duracaoSegundos", ignore = true)
+    @Mapping(target = "estadoOrigem", ignore = true)
     @Mapping(target = "criadoEm", ignore = true)
     @Mapping(target = "atualizadoEm", ignore = true)
     @Mapping(target = "status", ignore = true)
@@ -43,6 +51,7 @@ public interface ObraAudiovisualMapper {
 
     @Mapping(target = "generos", source = "generos", qualifiedByName = "mapGeneros")
     @Mapping(target = "exibivel", source = "obra", qualifiedByName = "mapExibivel")
+    @Mapping(target = "cinemateca", ignore = true)
     ObraAudiovisualResponse toResponse(ObraAudiovisual obra);
 
     @Named("mapGeneros")

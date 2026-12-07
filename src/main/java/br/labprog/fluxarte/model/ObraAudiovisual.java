@@ -41,7 +41,7 @@ public class ObraAudiovisual {
     @Column(name = "titulo_original", length = 255)
     private String tituloOriginal;
 
-    @Column(length = 200)
+    @Column(length = 500)
     private String diretor;
 
     @Column(columnDefinition = "TEXT")
@@ -61,6 +61,14 @@ public class ObraAudiovisual {
 
     @Column(name = "detalhes_url", length = 500)
     private String detalhesUrl;
+
+    private String origem;
+
+    @Column(name = "id_externo")
+    private Long idExterno;
+
+    @Column(name = "duracao_segundos")
+    private Integer duracaoSegundos;
 
     @Column(nullable = false)
     private Boolean disponivel;

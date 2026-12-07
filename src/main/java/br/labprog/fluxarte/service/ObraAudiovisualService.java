@@ -1,12 +1,15 @@
 package br.labprog.fluxarte.service;
 
 import br.labprog.fluxarte.dto.request.ObraAudiovisualRequest;
+import br.labprog.fluxarte.dto.response.CinematecaResponse;
 import br.labprog.fluxarte.dto.response.ObraAudiovisualResponse;
 import br.labprog.fluxarte.mapper.ObraAudiovisualMapper;
 import br.labprog.fluxarte.model.GeneroObra;
 import br.labprog.fluxarte.model.ObraAudiovisual;
+import br.labprog.fluxarte.model.ProgramacaoCinemateca;
 import br.labprog.fluxarte.model.enums.NomeGenero;
 import br.labprog.fluxarte.model.enums.StatusObra;
+import br.labprog.fluxarte.repository.DadosCinematecaRepository;
 import br.labprog.fluxarte.repository.GeneroObraRepository;
 import br.labprog.fluxarte.repository.ObraAudiovisualRepository;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +20,8 @@ import br.labprog.fluxarte.exceptions.RecursoNaoEncontradoException;
 import br.labprog.fluxarte.exceptions.RegraNegocioException;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -26,6 +31,7 @@ public class ObraAudiovisualService {
     private final ObraAudiovisualRepository obraRepository;
     private final GeneroObraRepository generoRepository;
     private final ObraAudiovisualMapper obraMapper;
+    private final DadosCinematecaRepository cinematecaRepository;
 
     @Transactional
     public ObraAudiovisualResponse cadastrar(ObraAudiovisualRequest request) {
@@ -58,7 +64,39 @@ public class ObraAudiovisualService {
 
     @Transactional(readOnly = true)
     public ObraAudiovisualResponse buscarPorId(Long id) {
-        return obraMapper.toResponse(buscarEntidadePorId(id));
+        ObraAudiovisual obra = buscarEntidadePorId(id);
+        ObraAudiovisualResponse resumo = obraMapper.toResponse(obra);
+        return cinematecaRepository.findById(id).map(dados -> {
+            LocalDateTime agora = LocalDateTime.now(ZoneId.of("America/Sao_Paulo"));
+            var programacao = dados.getProgramacao().stream()
+                    .filter(item -> "PUBLICO".equals(item.getStatusPublicacaoOrigem())
+                            && "PUBLICO".equals(item.getEvento().getStatusPublicacaoOrigem()))
+                    .sorted(Comparator.comparing(ProgramacaoCinemateca::getTipo)
+                            .thenComparing(ProgramacaoCinemateca::getPosicao, Comparator.nullsLast(Integer::compareTo))
+                            .thenComparing(ProgramacaoCinemateca::getIdExterno))
+                    .map(item -> programacaoPublica(item, agora)).toList();
+            var videos = obra.getMidias().stream()
+                    .filter(midia -> midia.getPlayerExternoUrl() != null)
+                    .map(midia -> new CinematecaResponse.Video(midia.getTipoMidia().name(), midia.getPlayerExternoUrl()))
+                    .distinct().toList();
+            return resumo.comCinemateca(new CinematecaResponse(obra.getIdExterno(), obra.getOrigem(),
+                    dados.getUf(), obra.getDuracaoSegundos(), dados.getStatusPublicacaoOrigem(),
+                    dados.getExibirEmCinemateca(), dados.getPosicao(), dados.getImagemFile(),
+                    dados.getTags(), dados.getRotulos(), dados.getFichaTecnica(), dados.getLinkVotacao(),
+                    dados.getInicioVotacao(), dados.getFimVotacao(), programacao, videos));
+        }).orElse(resumo);
+    }
+
+    private CinematecaResponse.Programacao programacaoPublica(ProgramacaoCinemateca item, LocalDateTime agora) {
+        var evento = item.getEvento();
+        Boolean dentroHorario = "SESSAO".equals(item.getTipo())
+                ? item.getInicio() != null && item.getFim() != null
+                    && !agora.isBefore(item.getInicio()) && !agora.isAfter(item.getFim())
+                : null;
+        return new CinematecaResponse.Programacao(item.getIdExterno(), item.getTipo(), item.getTitulo(),
+                item.getStatusPublicacaoOrigem(), evento.getIdExterno(), evento.getNome(), evento.getAno(),
+                evento.getStatusPublicacaoOrigem(), item.getCompetitiva(), item.getParalela(), item.getPosicao(),
+                item.getDescricao(), item.getTags(), item.getInicio(), item.getFim(), dentroHorario);
     }
 
     @Transactional(readOnly = true)

@@ -1,0 +1,10 @@
+.git
+frontend/node_modules
+frontend/dist
+target/
+bin/
+output/
+.env
+.env.*
+docs/
+*.md
