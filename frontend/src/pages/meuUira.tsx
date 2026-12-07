@@ -3,9 +3,8 @@ import { useSearchParams } from 'react-router'
 import Button from '../components/button'
 import FavoritoButton from '../components/favoritoButton'
 import ObraCard from '../components/obraCard'
-import ObraInfo from '../components/obraInfo'
 import ObraModal from '../components/obraModal'
-import ObraModalHero from '../components/obraModalHero'
+import ObraDetalhes from '../components/obraDetalhes'
 import { FavoritosContext } from '../stores/favoritosContext'
 
 export default function MeuUira() {
@@ -49,8 +48,7 @@ export default function MeuUira() {
     ))}
     <ObraModal aberto={!!obraSelecionada} onFechar={fecharObra} tituloId={tituloId}>
       {obraSelecionada && <>
-        <ObraModalHero key={obraSelecionada.id} obra={obraSelecionada} tituloId={tituloId} />
-        <ObraInfo obra={obraSelecionada} />
+        <ObraDetalhes key={obraSelecionada.id} obra={obraSelecionada} tituloId={tituloId} />
       </>}
     </ObraModal>
   </section>

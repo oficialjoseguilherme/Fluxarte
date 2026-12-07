@@ -4,7 +4,7 @@ import type { LinkProps } from 'react-router'
 
 type Appearance = {
   children: ReactNode
-  variant?: 'primary' | 'light' | 'secondary'
+  variant?: 'primary' | 'light' | 'secondary' | 'ghost'
   size?: 'form' | 'action' | 'featured'
   fullWidth?: boolean
 }
@@ -23,6 +23,7 @@ const variants = {
   primary: 'bg-(--uira-primary) text-(--uira-on-primary) hover:brightness-110',
   light: 'bg-(--uira-text) text-(--uira-on-primary)',
   secondary: 'bg-(--uira-secondary) text-(--uira-on-secondary)',
+  ghost: 'bg-(--uira-ghost-bg) text-(--uira-ghost-text) ring-1 ring-inset ring-(--uira-ghost-border) hover:bg-(--uira-secondary)',
 }
 const sizes = {
   form: 'rounded-md px-4 py-2 disabled:cursor-not-allowed disabled:opacity-50',

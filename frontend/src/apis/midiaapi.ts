@@ -25,5 +25,6 @@ export async function buscarMidiaPrincipal(
     throw new Error('Resposta de mídia inválida.')
   }
 
-  return (data[0] as Midia | undefined) ?? null
+  const midias = data as Midia[]
+  return midias.find(midia => midia.playerExternoUrl) ?? midias[0] ?? null
 }

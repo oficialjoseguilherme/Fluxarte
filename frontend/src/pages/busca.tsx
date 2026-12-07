@@ -6,8 +6,7 @@ import { authStore } from '../stores/authStore'
 import { catalogoStore } from '../stores/catalogoStore'
 import BuscaConteudo from '../components/buscaConteudo'
 import ObraModal from '../components/obraModal'
-import ObraModalHero from '../components/obraModalHero'
-import ObraInfo from '../components/obraInfo'
+import ObraDetalhes from '../components/obraDetalhes'
 
 export default function BuscaPage() {
   const { tokens } = useSyncExternalStore(authStore.subscribe, authStore.getSnapshot)
@@ -35,7 +34,7 @@ export default function BuscaPage() {
       onRetry={() => void carregarCatalogo()}
       onConsulta={alterarConsulta} />
     <ObraModal aberto={!!obraSelecionada} onFechar={fecharObra} tituloId={tituloId}>
-      {obraSelecionada && <><ObraModalHero obra={obraSelecionada} tituloId={tituloId} /><ObraInfo obra={obraSelecionada} /></>}
+      {obraSelecionada && <><ObraDetalhes key={obraSelecionada.id} obra={obraSelecionada} tituloId={tituloId} /></>}
     </ObraModal>
   </>
 }

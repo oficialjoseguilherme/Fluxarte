@@ -3,10 +3,11 @@ import { FavoritosContext } from '../stores/favoritosContext'
 import type { Obra } from '../types/catalog'
 import Button from './button'
 
-export default function FavoritoButton({ obra, size, className }: {
+export default function FavoritoButton({ obra, size, className, variant = 'secondary' }: {
   obra: Obra
-  size?: 'action' | 'featured'
+  size?: 'action' | 'featured' | 'form'
   className?: string
+  variant?: 'secondary' | 'ghost'
 }) {
   const favoritos = useContext(FavoritosContext)
   const [erro, setErro] = useState<string | null>(null)
@@ -31,7 +32,7 @@ export default function FavoritoButton({ obra, size, className }: {
 
   return <div className={className}>
     <Button
-      variant="secondary"
+      variant={variant}
       size={size}
       disabled={pendente || !lista || lista.estado === 'carregando'}
       onClick={() => void atualizar()}

@@ -1,5 +1,14 @@
 import type { Obra } from '../types/catalog'
 
+export async function buscarDetalhesObra(id: number, accessToken: string, signal: AbortSignal): Promise<Obra> {
+  const resposta = await fetch(`/api/obras/${id}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    signal,
+  })
+  if (!resposta.ok) throw new Error('Não foi possível carregar a ficha completa.')
+  return resposta.json() as Promise<Obra>
+}
+
 export async function listarObras(
   accessToken: string,
 ): Promise<Obra[]> {

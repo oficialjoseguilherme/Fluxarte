@@ -40,6 +40,9 @@ public class MidiaStreaming {
     @Column(name = "eduplay_embed_url", columnDefinition = "TEXT")
     private String eduplayEmbedUrl;
 
+    @Column(columnDefinition = "TEXT")
+    private String playerExternoUrl;
+
     // url assinada da CDN
     @Column(name = "cdn_stream_url", columnDefinition = "TEXT")
     private String cdnStreamUrl;

@@ -1,3 +1,5 @@
+import type { DadosCinemateca } from './cinemateca'
+
 export interface Obra {
   id: number
   titulo: string
@@ -15,6 +17,7 @@ export interface Obra {
   classificacaoIndicativa: string | null
   generos: string[]
   exibivel: boolean
+  cinemateca?: DadosCinemateca
 }
 
 export interface CatalogSection {

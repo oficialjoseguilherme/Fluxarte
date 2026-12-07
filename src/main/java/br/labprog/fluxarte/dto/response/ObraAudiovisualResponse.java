@@ -2,6 +2,7 @@ package br.labprog.fluxarte.dto.response;
 
 import br.labprog.fluxarte.model.enums.ClassificacaoIndicativa;
 import br.labprog.fluxarte.model.enums.NomeGenero;
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.time.LocalDateTime;
 import java.util.Set;
@@ -21,8 +22,24 @@ public record ObraAudiovisualResponse(
     LocalDateTime dataFimExibicao,
     ClassificacaoIndicativa classificacaoIndicativa,
     Set<NomeGenero> generos,
-    Boolean exibivel
+    Boolean exibivel,
+    @JsonInclude(JsonInclude.Include.NON_NULL) CinematecaResponse cinemateca
 ) {
+    public ObraAudiovisualResponse(Long id, String titulo, String tituloOriginal, String diretor,
+            String sinopse, Integer anoProducao, String idiomaOriginal, String posterUrl,
+            String bannerUrl, String detalhesUrl, LocalDateTime dataInicioExibicao,
+            LocalDateTime dataFimExibicao, ClassificacaoIndicativa classificacaoIndicativa,
+            Set<NomeGenero> generos, Boolean exibivel) {
+        this(id, titulo, tituloOriginal, diretor, sinopse, anoProducao, idiomaOriginal, posterUrl,
+                bannerUrl, detalhesUrl, dataInicioExibicao, dataFimExibicao,
+                classificacaoIndicativa, generos, exibivel, null);
+    }
+
+    public ObraAudiovisualResponse comCinemateca(CinematecaResponse detalhes) {
+        return new ObraAudiovisualResponse(id, titulo, tituloOriginal, diretor, sinopse, anoProducao,
+                idiomaOriginal, posterUrl, bannerUrl, detalhesUrl, dataInicioExibicao,
+                dataFimExibicao, classificacaoIndicativa, generos, exibivel, detalhes);
+    }
     public ObraAudiovisualResponse(
             Long id,
             String titulo,

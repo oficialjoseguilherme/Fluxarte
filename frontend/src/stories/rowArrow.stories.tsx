@@ -4,7 +4,7 @@ import RowArrow from '../components/rowArrow'
 
 const meta = {
   title: 'Reutilizáveis/RowArrow', component: RowArrow, tags: ['autodocs'],
-  args: { direction: 'left', label: 'Voltar em Documentário', controls: 'fileira-demo', onClick: fn() },
+  args: { direction: 'left', label: 'Voltar em Documentário', controls: 'fileira-demo', onClick: fn(), visivel: true },
   decorators: [(Story) => <div className="group relative h-[225px] w-80"><div id="fileira-demo" /><Story /></div>],
 } satisfies Meta<typeof RowArrow>
 export default meta

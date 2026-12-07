@@ -9,8 +9,7 @@ import ObraRowList from '../components/obraRowList'
 import { CatalogoSkeleton } from '../components/catalogoSkeleton'
 import { CatalogoErro } from '../components/catalogoErro'
 import ObraModal from '../components/obraModal'
-import ObraModalHero from '../components/obraModalHero'
-import ObraInfo from '../components/obraInfo'
+import ObraDetalhes from '../components/obraDetalhes'
 
 export default function CatalogoPage() {
   const { tokens } = useSyncExternalStore(authStore.subscribe, authStore.getSnapshot)
@@ -39,7 +38,7 @@ export default function CatalogoPage() {
         {obras.length > 0 ? <ObraRowList sections={sections} overlap={!!destaque} /> : <p role="status" className="px-4 pb-20 text-neutral-400 sm:px-8">Nenhuma obra disponível no catálogo.</p>}
       </>}
       <ObraModal aberto={!!obraSelecionada} onFechar={fecharObra} tituloId={tituloId}>
-        {obraSelecionada && <><ObraModalHero obra={obraSelecionada} tituloId={tituloId} /><ObraInfo obra={obraSelecionada} /></>}
+        {obraSelecionada && <><ObraDetalhes key={obraSelecionada.id} obra={obraSelecionada} tituloId={tituloId} /></>}
       </ObraModal>
   </>
 }
