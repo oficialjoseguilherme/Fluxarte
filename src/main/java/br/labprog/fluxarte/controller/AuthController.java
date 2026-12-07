@@ -30,9 +30,10 @@ public class AuthController {
 
     @PostMapping("/registrar")
     public ResponseEntity<UsuarioResponse> registrar(@RequestBody RegistroRequest request) {
-        Usuario usuario = usuarioService.cadastrar(
-                request.nome(), request.email(), request.senha(), request.dataNascimento()
-        );
+        Usuario usuario = request.tipoUsuario() == null
+                ? usuarioService.cadastrar(request.nome(), request.email(), request.senha(), request.dataNascimento())
+                : usuarioService.cadastrar(request.nome(), request.email(), request.senha(),
+                        request.dataNascimento(), request.tipoUsuario());
         return ResponseEntity.status(HttpStatus.CREATED).body(mapearParaResponse(usuario));
     }
 

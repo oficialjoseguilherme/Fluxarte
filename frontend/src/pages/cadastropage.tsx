@@ -7,7 +7,10 @@ import Button from '../components/button'
 import FormField from '../components/formField'
 import AuthLayout from '../components/authLayout'
 
-// Informações de cadastro : nome, email, senha e data de nascimento.
+const perfis = [
+  { valor: 'ESPECTADOR', rotulo: 'Espectador' },
+  { valor: 'PRODUTOR', rotulo: 'Produtor' },
+] as const
 export default function CadastroPage() {
   const navigate = useNavigate()
   const {enviando, sucesso, erro} = useSyncExternalStore(
@@ -42,6 +45,7 @@ export default function CadastroPage() {
       email: dados.get('email') as string,
       senha: dados.get('senha') as string,
       dataNascimento: dados.get('dataNascimento') as string,
+      tipoUsuario: dados.get('tipoUsuario') === 'PRODUTOR' ? 'PRODUTOR' : 'ESPECTADOR',
     })
   }
   return (
@@ -78,6 +82,18 @@ export default function CadastroPage() {
                   placeholder="Enter your birthday"
                  />
             </div>
+            <fieldset>
+              <legend className="mb-1 text-sm font-medium text-(--uira-label)">Tipo de perfil</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {perfis.map(({ valor, rotulo }) => (
+                  <label key={valor} className="flex cursor-pointer items-center gap-2 rounded-md border border-(--uira-input-border) bg-(--uira-input) px-3 py-2 text-sm has-checked:border-(--uira-accent)">
+                    <input type="radio" name="tipoUsuario" value={valor}
+                      defaultChecked={valor === 'ESPECTADOR'} required className="accent-(--uira-accent)" />
+                    {rotulo}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             {erro && <p role="alert" className="text-red-500 text-sm mt-2">{erro}</p>}
             <Button type="submit" size="form" fullWidth disabled={enviando}>
               {enviando ? 'Cadastrando…' : 'Cadastrar'}

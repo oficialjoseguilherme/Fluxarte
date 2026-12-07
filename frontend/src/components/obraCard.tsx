@@ -18,10 +18,10 @@ export default function ObraCard({ obra, emGrade = false, preservarParametros = 
       to={{ search: `?${parametros}` }}
       state={preservarParametros ? { abertoPelaBusca: true } : { abertoPeloCatalogo: true }}
       aria-label={`${obra.titulo} — mais informações`}
-      className="group relative block rounded after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border-2 after:border-transparent after:transition-colors after:duration-200 hover:after:border-(--uira-accent) focus-visible:after:border-(--uira-accent) motion-reduce:after:transition-none"
+      className="group/obra-card relative block rounded after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border-2 after:border-transparent after:transition-colors after:duration-200 hover:after:border-(--uira-accent) focus-visible:after:border-(--uira-accent) motion-reduce:after:transition-none"
     >
       <div className="relative overflow-hidden rounded bg-neutral-800">
-        <ObraImagem src={obra.posterUrl} alt={`Pôster de ${obra.titulo}`} className="aspect-[16/9] w-full object-cover transition-transform duration-200 group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none" />
+        <ObraImagem src={obra.posterUrl} alt={`Pôster de ${obra.titulo}`} className="aspect-[16/9] w-full object-cover transition-transform duration-200 group-hover/obra-card:scale-105 group-focus-visible/obra-card:scale-105 motion-reduce:transition-none" />
         {!emGrade && <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black via-black/70 to-transparent px-2 pt-5 pb-2 text-white">
           <h3 className="line-clamp-2 text-xs leading-snug">{obra.titulo}</h3>
         </div>}

@@ -50,6 +50,7 @@ export interface registerRequest {
   email: string
   senha: string
   dataNascimento: string
+  tipoUsuario: 'ESPECTADOR' | 'PRODUTOR'
 }
 
 export async function register(request: registerRequest): Promise<void> {

@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Obra } from '../types/catalog'
 import {
-  atualizarEstadoUsuario,
-  atualizarGenerosPreferidos,
-  atualizarObrasInteresse,
+  concluirOnboarding,
   listarEstadosDisponiveis,
   listarGenerosDisponiveis,
   type EstadoItem,
@@ -24,6 +22,7 @@ export default function ModalOnboarding({ accessToken, obras, onConcluido }: Mod
   const [generosSelecionados, setGenerosSelecionados] = useState<Set<string>>(new Set())
   const [filmesSelecionados, setFilmesSelecionados] = useState<Set<number>>(new Set())
   const [salvando, setSalvando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
 
   useEffect(() => {
     void Promise.all([
@@ -54,15 +53,18 @@ export default function ModalOnboarding({ accessToken, obras, onConcluido }: Mod
   }
 
   async function concluir() {
-    if (filmesSelecionados.size < 3) return
+    if (filmesSelecionados.size < 3 || salvando) return
     setSalvando(true)
+    setErro(null)
     try {
-      await Promise.all([
-        atualizarEstadoUsuario(accessToken, estado),
-        atualizarGenerosPreferidos(accessToken, Array.from(generosSelecionados)),
-        atualizarObrasInteresse(accessToken, Array.from(filmesSelecionados)),
-      ])
+      await concluirOnboarding(accessToken, {
+        estado,
+        generos: Array.from(generosSelecionados),
+        obraIds: Array.from(filmesSelecionados),
+      })
       onConcluido()
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : 'Não foi possível salvar suas preferências. Tente novamente.')
     } finally {
       setSalvando(false)
     }
@@ -180,6 +182,8 @@ export default function ModalOnboarding({ accessToken, obras, onConcluido }: Mod
             })}
           </div>
         </section>
+
+        {erro && <p role="alert" className="mt-6 text-sm text-red-300">{erro}</p>}
 
         <footer className="mt-8 flex items-center justify-end gap-3 border-t border-neutral-800 pt-5">
           <Button onClick={concluir} disabled={filmesSelecionados.size < 3 || salvando}>
