@@ -5,7 +5,7 @@ const meta = {
   component: BuscaSkeleton,
   tags: ['autodocs'],
   parameters: { layout: 'fullscreen' },
-  decorators: [Story => <div className="min-h-screen bg-[#111] p-[30px] text-white"><Story /></div>],
+  decorators: [Story => <div className="min-h-screen bg-(--uira-bg) p-[30px] text-white"><Story /></div>],
 } satisfies Meta<typeof BuscaSkeleton>
 
 export default meta

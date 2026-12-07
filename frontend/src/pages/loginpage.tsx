@@ -79,7 +79,7 @@ export default function LoginPage() {
             </Button>
             <p className="text-sm text-gray-400 mt-4">
                 Não tem uma conta?{' '}
-                <Link to="/register" className="text-red-500 hover:text-red-600">
+                <Link to="/register" className="text-(--uira-link) hover:underline">
                     Registre-se
                 </Link>
             </p>

@@ -15,7 +15,7 @@ function Conteudo({ obra }: { obra: Obra }) {
 // Permite abrir e fechar de verdade no Storybook
 function ModalInterativo({ obra }: { obra: Obra }) {
   const [aberto, setAberto] = useState(true)
-  return <div className="min-h-screen bg-[#111] p-8">
+  return <div className="min-h-screen bg-(--uira-bg) p-8">
     <Button onClick={() => setAberto(true)}>Abrir detalhes</Button>
     <ObraModal aberto={aberto} onFechar={() => setAberto(false)} tituloId="titulo-obra"><Conteudo obra={obra} /></ObraModal>
   </div>

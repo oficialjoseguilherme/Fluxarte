@@ -6,7 +6,7 @@ const meta = {
   title: 'Detalhes da obra/ClassificacaoBadge', component: ClassificacaoBadge, tags: ['autodocs'],
   args: { classificacao: 'DOZE' },
   argTypes: { classificacao: { control: 'select', options: ['LIVRE', 'DEZ', 'DOZE', 'QUATORZE', 'DEZESSEIS', 'DEZOITO', 'Livre', '16 anos', null] } },
-  decorators: [(Story) => <div className="bg-[#181818] p-6"><Story /></div>],
+  decorators: [(Story) => <div className="bg-(--uira-surface) p-6"><Story /></div>],
 } satisfies Meta<typeof ClassificacaoBadge>
 export default meta
 type Story = StoryObj<typeof meta>

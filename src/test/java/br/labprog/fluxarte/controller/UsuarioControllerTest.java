@@ -96,7 +96,7 @@ class UsuarioControllerTest {
                 true
         );
 
-        when(usuarioService.atualizarPerfil(eq(usuarioId), eq("Maria Artista"), eq(false))).thenReturn(atualizado);
+        when(usuarioService.atualizarPerfil(eq(usuarioId), eq("Maria Artista"), eq(false), isNull())).thenReturn(atualizado);
 
         var auth = new UsernamePasswordAuthenticationToken(usuarioId, null, Collections.emptyList());
 
@@ -109,7 +109,7 @@ class UsuarioControllerTest {
                 .andExpect(jsonPath("$.nomeExibicao").value("Maria Artista"))
                 .andExpect(jsonPath("$.aceitaConteudoAdulto").value(false));
 
-        verify(usuarioService).atualizarPerfil(usuarioId, "Maria Artista", false);
+        verify(usuarioService).atualizarPerfil(usuarioId, "Maria Artista", false, null);
     }
 
     @Test

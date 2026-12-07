@@ -20,9 +20,9 @@ type InternalLink = Omit<LinkProps, 'type'> & {
 export type ButtonProps = Appearance & (NativeButton | ExternalLink | InternalLink)
 
 const variants = {
-  primary: 'bg-red-600 text-white hover:bg-red-700',
-  light: 'bg-white text-black',
-  secondary: 'bg-[#333] text-white',
+  primary: 'bg-(--uira-primary) text-(--uira-on-primary) hover:brightness-110',
+  light: 'bg-(--uira-text) text-(--uira-on-primary)',
+  secondary: 'bg-(--uira-secondary) text-(--uira-on-secondary)',
 }
 const sizes = {
   form: 'rounded-md px-4 py-2 disabled:cursor-not-allowed disabled:opacity-50',

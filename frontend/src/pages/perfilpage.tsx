@@ -67,7 +67,7 @@ export default function PerfilPage() {
   }
 
   return (
-    <main className="min-h-screen w-full bg-zinc-950 px-6 py-28 text-white sm:px-12">
+    <main className="min-h-screen w-full bg-zinc-950 px-6 py-28 text-(--uira-text) sm:px-12">
       <div className="mx-auto max-w-3xl">
         <h1 className="text-3xl font-bold">Preferências e Recomendações</h1>
         <p className="mt-2 text-neutral-400">
@@ -88,7 +88,7 @@ export default function PerfilPage() {
             id="perfil-estado"
             value={estado}
             onChange={e => setEstado(e.target.value)}
-            className="mt-2 w-full max-w-xs rounded-lg border border-neutral-700 bg-neutral-800 px-4 py-2.5 text-sm text-white focus:border-red-600 focus:outline-none"
+            className="mt-2 w-full max-w-xs rounded-lg border border-neutral-700 bg-(--uira-input) px-4 py-2.5 text-sm text-(--uira-text) focus:border-(--uira-accent) focus:outline-none"
           >
             {estadosDisponiveis.map(uf => (
               <option key={uf.sigla} value={uf.sigla}>
@@ -110,7 +110,7 @@ export default function PerfilPage() {
                   onClick={() => alternarGenero(id)}
                   className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-150 ${
                     ativo
-                      ? 'bg-red-600 text-white'
+                      ? 'bg-(--uira-primary) text-(--uira-on-primary)'
                       : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700'
                   }`}
                 >

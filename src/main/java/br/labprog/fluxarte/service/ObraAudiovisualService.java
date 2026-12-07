@@ -149,7 +149,9 @@ public class ObraAudiovisualService {
 
     @Transactional
     public void excluir(Long id) {
-        ObraAudiovisual obra = buscarEntidadePorId(id);
+        ObraAudiovisual obra = obraRepository.buscarParaAtualizarFavoritos(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Obra não encontrada."));
+        obraRepository.excluirVinculosDeFavoritos(id);
         obraRepository.delete(obra);
     }
 }
