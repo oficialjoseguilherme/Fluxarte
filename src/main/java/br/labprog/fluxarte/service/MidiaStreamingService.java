@@ -57,7 +57,9 @@ public class MidiaStreamingService {
 
     @Transactional(readOnly = true)
     public MidiaStreamingResponse buscarPorId(Long id) {
-        return midiaMapper.toResponse(buscarEntidadePorId(id));
+        MidiaStreaming midia = buscarEntidadePorId(id);
+        obraService.exigirPublicada(midia.getObra());
+        return midiaMapper.toResponse(midia);
     }
 
     @Transactional(readOnly = true)
@@ -68,6 +70,7 @@ public class MidiaStreamingService {
 
     @Transactional(readOnly = true)
     public List<MidiaStreamingResponse> listarPorObra(Long obraId) {
+        obraService.exigirPublicada(obraService.buscarEntidadePorId(obraId));
         return midiaRepository.findByObraId(obraId).stream()
                 .map(midiaMapper::toResponse)
                 .toList();
@@ -75,6 +78,7 @@ public class MidiaStreamingService {
 
     @Transactional(readOnly = true)
     public List<MidiaStreamingResponse> listarPorObraETipo(Long obraId, TipoMidia tipoMidia) {
+        obraService.exigirPublicada(obraService.buscarEntidadePorId(obraId));
         return midiaRepository.findByObraIdAndTipoMidia(obraId, tipoMidia).stream()
                 .map(midiaMapper::toResponse)
                 .toList();

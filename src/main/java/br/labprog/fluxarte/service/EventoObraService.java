@@ -9,6 +9,7 @@ import br.labprog.fluxarte.mapper.EventoObraMapper;
 import br.labprog.fluxarte.model.Evento;
 import br.labprog.fluxarte.model.EventoObra;
 import br.labprog.fluxarte.model.ObraAudiovisual;
+import br.labprog.fluxarte.model.enums.StatusObra;
 import br.labprog.fluxarte.repository.EventoObraRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -61,7 +62,9 @@ public class EventoObraService {
 
     @Transactional(readOnly = true)
     public EventoObraResponse buscarPorId(Long id) {
-        return eventoObraMapper.toResponse(buscarEntidadePorId(id));
+        EventoObra item = buscarEntidadePorId(id);
+        obraService.exigirPublicada(item.getObra());
+        return eventoObraMapper.toResponse(item);
     }
 
     @Transactional(readOnly = true)
@@ -73,12 +76,14 @@ public class EventoObraService {
     @Transactional(readOnly = true)
     public List<EventoObraResponse> listarPorEvento(Long eventoId) {
         return eventoObraRepository.findByEventoId(eventoId).stream()
+                .filter(item -> item.getObra().getStatus() == StatusObra.ATIVO)
                 .map(eventoObraMapper::toResponse)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public List<EventoObraResponse> listarPorObra(Long obraId) {
+        obraService.exigirPublicada(obraService.buscarEntidadePorId(obraId));
         return eventoObraRepository.findByObraId(obraId).stream()
                 .map(eventoObraMapper::toResponse)
                 .toList();
@@ -87,6 +92,7 @@ public class EventoObraService {
     @Transactional(readOnly = true)
     public List<EventoObraResponse> listarDestaquesDoEvento(Long eventoId) {
         return eventoObraRepository.findByEventoIdAndDestaqueTrue(eventoId).stream()
+                .filter(item -> item.getObra().getStatus() == StatusObra.ATIVO)
                 .map(eventoObraMapper::toResponse)
                 .toList();
     }

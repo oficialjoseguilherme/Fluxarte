@@ -1,5 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router'
 import Catalogo from './pages/catalogo'
+import AdminLayout from './components/adminLayout'
+import { GerenciarObras, GerenciarUsuarios, InicioAdmin } from './pages/adminPages'
 import CadastroPage from './pages/cadastropage'
 import LoginPage from './pages/loginpage'
 import PlayerPage from './pages/playerpage'
@@ -17,6 +19,11 @@ export default function App() {
   return (
     <FavoritosProvider>
       <Routes>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<InicioAdmin />} />
+          <Route path="obras" element={<GerenciarObras />} />
+          <Route path="usuarios" element={<GerenciarUsuarios />} />
+        </Route>
         <Route path="/register" element={<CadastroPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route element={<BuscaLayout />}>

@@ -43,6 +43,9 @@ class ObraAudiovisualControllerTest {
     private ObjectMapper objectMapper;
 
     @MockitoBean
+    private br.labprog.fluxarte.repository.UsuarioRepository usuarioRepository;
+
+    @MockitoBean
     private ObraAudiovisualService obraService;
 
     @MockitoBean
@@ -195,7 +198,7 @@ class ObraAudiovisualControllerTest {
                 disponivelDoc
         );
 
-        when(obraService.listarTodas()).thenReturn(List.of(obraAudiovisualResponsePadrao(), responseShrek, responseDoc));
+        when(obraService.listarPublicadas()).thenReturn(List.of(obraAudiovisualResponsePadrao(), responseShrek, responseDoc));
 
         mockMvc.perform(get("/api/obras")
                         .with(user("usuario")))
@@ -211,7 +214,7 @@ class ObraAudiovisualControllerTest {
 
     @Test
     void buscarPorId_comIdExistente_deveRetornar200ComAObra() throws Exception {
-        when(obraService.buscarPorId(1L)).thenReturn(obraAudiovisualResponsePadrao());
+        when(obraService.buscarPublicada(1L)).thenReturn(obraAudiovisualResponsePadrao());
 
         mockMvc.perform(get("/api/obras/{id}", 1)
                         .with(user("usuario")))
@@ -223,7 +226,7 @@ class ObraAudiovisualControllerTest {
 
     @Test
     void buscarPorId_comIdInexistente_deveRetornar404() throws Exception {
-        when(obraService.buscarPorId(13L)).thenThrow(new RecursoNaoEncontradoException("Obra não encontrada."));
+        when(obraService.buscarPublicada(13L)).thenThrow(new RecursoNaoEncontradoException("Obra não encontrada."));
 
         mockMvc.perform(get("/api/obras/{id}", 13L)
                         .with(user("usuario")))

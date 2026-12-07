@@ -15,6 +15,10 @@ export function expiracaoAccessToken(accessToken?: string): number | null {
   return typeof expiracao === 'number' && Number.isFinite(expiracao) ? expiracao * 1000 : null
 }
 
+export function ehAdmin(accessToken?: string): boolean {
+  return lerPerfil(accessToken)?.role === 'ADMIN'
+}
+
 export function ehProdutor(accessToken?: string): boolean {
   return lerPerfil(accessToken)?.role === 'PRODUTOR'
 }
