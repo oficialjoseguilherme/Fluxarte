@@ -44,13 +44,13 @@ public class HistoricoVisualizacaoService {
 
     @Transactional(readOnly = true)
     public List<HistoricoVisualizacaoResponse> listarPorUsuario(UUID usuarioId) {
-        return historicoRepository.findByUsuarioIdOrderByDataVisualizacaoDesc(usuarioId).stream()
+        return historicoRepository.findByUsuarioIdOrderByDataVisualizacaoDescIdDesc(usuarioId).stream()
                 .map(historicoMapper::toResponse)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public List<HistoricoVisualizacao> listarEntidadesPorUsuario(UUID usuarioId) {
-        return historicoRepository.findByUsuarioIdOrderByDataVisualizacaoDesc(usuarioId);
+        return historicoRepository.findByUsuarioIdOrderByDataVisualizacaoDescIdDesc(usuarioId);
     }
 }

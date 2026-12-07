@@ -11,5 +11,5 @@ public interface ProgressoVisualizacaoRepository extends JpaRepository<Progresso
 
     Optional<ProgressoVisualizacao> findByUsuarioIdAndMidiaId(UUID usuarioId, Long midiaId);
 
-    List<ProgressoVisualizacao> findByUsuarioIdOrderByAtualizadoEmDesc(UUID usuarioId);
+    List<ProgressoVisualizacao> findByUsuarioIdOrderByAtualizadoEmDescIdDesc(UUID usuarioId);
 }

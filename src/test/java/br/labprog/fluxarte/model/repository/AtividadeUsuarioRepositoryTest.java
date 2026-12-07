@@ -22,8 +22,8 @@ class AtividadeUsuarioRepositoryTest extends AbstractRepositoryTest {
         AtividadeUsuario clique = repository.saveAndFlush(atividade(usuario, TipoAtividade.CLIQUE_OBRA, null));
         flushAndClear();
 
-        var todas = repository.findByUsuarioIdOrderByRegistradoEmDesc(usuario.getId());
-        var buscas = repository.findByUsuarioIdAndTipoAtividadeOrderByRegistradoEmDesc(
+        var todas = repository.findByUsuarioIdOrderByRegistradoEmDescIdDesc(usuario.getId());
+        var buscas = repository.findByUsuarioIdAndTipoAtividadeOrderByRegistradoEmDescIdDesc(
                 usuario.getId(), TipoAtividade.BUSCA);
         assertEquals(2, todas.size());
         assertEquals(clique.getId(), todas.get(0).getId());

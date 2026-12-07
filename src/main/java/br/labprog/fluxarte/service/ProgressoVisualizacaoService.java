@@ -66,7 +66,7 @@ public class ProgressoVisualizacaoService {
 
     @Transactional(readOnly = true)
     public List<ProgressoVisualizacaoResponse> listarPorUsuario(UUID usuarioId) {
-        return progressoRepository.findByUsuarioIdOrderByAtualizadoEmDesc(usuarioId).stream()
+        return progressoRepository.findByUsuarioIdOrderByAtualizadoEmDescIdDesc(usuarioId).stream()
                 .map(progressoMapper::toResponse)
                 .toList();
     }

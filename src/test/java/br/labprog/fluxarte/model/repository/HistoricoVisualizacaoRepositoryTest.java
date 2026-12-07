@@ -33,9 +33,14 @@ class HistoricoVisualizacaoRepositoryTest extends AbstractRepositoryTest {
         HistoricoVisualizacao recente = historico(usuario, obra, midia,
                 LocalDateTime.of(2026, 9, 18, 10, 0), true);
         repository.saveAllAndFlush(java.util.List.of(antigo, recente));
+        entityManager.createQuery("update HistoricoVisualizacao e set e.dataVisualizacao = :momento where e.id in (:primeiro, :segundo)")
+                .setParameter("momento", java.time.LocalDateTime.of(2026, 9, 18, 10, 0))
+                .setParameter("primeiro", antigo.getId())
+                .setParameter("segundo", recente.getId())
+                .executeUpdate();
         flushAndClear();
 
-        var historicos = repository.findByUsuarioIdOrderByDataVisualizacaoDesc(usuario.getId());
+        var historicos = repository.findByUsuarioIdOrderByDataVisualizacaoDescIdDesc(usuario.getId());
         assertEquals(2, historicos.size());
         assertEquals(recente.getId(), historicos.get(0).getId());
         assertTrue(historicos.get(0).getConcluido());

@@ -8,5 +8,5 @@ import java.util.UUID;
 
 public interface HistoricoVisualizacaoRepository extends JpaRepository<HistoricoVisualizacao, Long> {
 
-    List<HistoricoVisualizacao> findByUsuarioIdOrderByDataVisualizacaoDesc(UUID usuarioId);
+    List<HistoricoVisualizacao> findByUsuarioIdOrderByDataVisualizacaoDescIdDesc(UUID usuarioId);
 }

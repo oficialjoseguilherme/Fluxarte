@@ -30,14 +30,19 @@ class ProgressoVisualizacaoRepositoryTest extends AbstractRepositoryTest {
         MidiaStreaming trailer = midiaRepository.save(ModelFixtures.midia(obra, TipoMidia.TRAILER));
         ProgressoVisualizacao primeiro = repository.saveAndFlush(progresso(usuario, obra, principal, 100));
         ProgressoVisualizacao segundo = repository.saveAndFlush(progresso(usuario, obra, trailer, 50));
+        entityManager.createQuery("update ProgressoVisualizacao e set e.atualizadoEm = :momento where e.id in (:primeiro, :segundo)")
+                .setParameter("momento", java.time.LocalDateTime.of(2026, 9, 18, 10, 0))
+                .setParameter("primeiro", primeiro.getId())
+                .setParameter("segundo", segundo.getId())
+                .executeUpdate();
         flushAndClear();
 
         ProgressoVisualizacao recuperado = repository
                 .findByUsuarioIdAndMidiaId(usuario.getId(), principal.getId()).orElseThrow();
         assertEquals(100, recuperado.getPosicaoSegundos());
         assertNotNull(recuperado.getAtualizadoEm());
-        assertEquals(2, repository.findByUsuarioIdOrderByAtualizadoEmDesc(usuario.getId()).size());
-        assertEquals(segundo.getId(), repository.findByUsuarioIdOrderByAtualizadoEmDesc(usuario.getId()).get(0).getId());
+        assertEquals(2, repository.findByUsuarioIdOrderByAtualizadoEmDescIdDesc(usuario.getId()).size());
+        assertEquals(segundo.getId(), repository.findByUsuarioIdOrderByAtualizadoEmDescIdDesc(usuario.getId()).get(0).getId());
         assertNotNull(primeiro.getId());
     }
 

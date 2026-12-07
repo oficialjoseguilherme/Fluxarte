@@ -50,14 +50,14 @@ public class AtividadeUsuarioService {
 
     @Transactional(readOnly = true)
     public List<AtividadeUsuarioResponse> listarPorUsuario(UUID usuarioId) {
-        return atividadeRepository.findByUsuarioIdOrderByRegistradoEmDesc(usuarioId).stream()
+        return atividadeRepository.findByUsuarioIdOrderByRegistradoEmDescIdDesc(usuarioId).stream()
                 .map(atividadeMapper::toResponse)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public List<AtividadeUsuarioResponse> listarPorUsuarioETipo(UUID usuarioId, TipoAtividade tipo) {
-        return atividadeRepository.findByUsuarioIdAndTipoAtividadeOrderByRegistradoEmDesc(usuarioId, tipo).stream()
+        return atividadeRepository.findByUsuarioIdAndTipoAtividadeOrderByRegistradoEmDescIdDesc(usuarioId, tipo).stream()
                 .map(atividadeMapper::toResponse)
                 .toList();
     }

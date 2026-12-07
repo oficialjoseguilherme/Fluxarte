@@ -9,8 +9,8 @@ import java.util.UUID;
 
 public interface AtividadeUsuarioRepository extends JpaRepository<AtividadeUsuario, Long> {
 
-    List<AtividadeUsuario> findByUsuarioIdOrderByRegistradoEmDesc(UUID usuarioId);
+    List<AtividadeUsuario> findByUsuarioIdOrderByRegistradoEmDescIdDesc(UUID usuarioId);
 
-    List<AtividadeUsuario> findByUsuarioIdAndTipoAtividadeOrderByRegistradoEmDesc(UUID usuarioId,
+    List<AtividadeUsuario> findByUsuarioIdAndTipoAtividadeOrderByRegistradoEmDescIdDesc(UUID usuarioId,
                                                                                   TipoAtividade tipoAtividade);
 }
