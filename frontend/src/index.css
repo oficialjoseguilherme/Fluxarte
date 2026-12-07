@@ -17,26 +17,26 @@
   include: rating;
 }
 
-/* Uirá · paleta Portal */
+/* Uirá · paleta Prata */
 :root {
-  --uira-bg: #F8F5F6;
-  --uira-surface: #FFFFFF;
-  --uira-input: #FFFFFF;
-  --uira-input-border: #8E7A81;
-  --uira-text: #241418;
-  --uira-text-muted: #6B5A60;
-  --uira-label: #3A262D;
-  --uira-primary: #8C0333;
-  --uira-on-primary: #FFFFFF;
-  --uira-secondary: #EFE3E7;
-  --uira-on-secondary: #8C0333;
-  --uira-ghost-bg: #24141810;
-  --uira-ghost-text: #241418;
-  --uira-ghost-border: #24141840;
-  --uira-accent: #8C0333;
-  --uira-link: #8C0333;
-  --uira-badge: #C99F5A;
-  --uira-on-badge: #1C1206;
+  --uira-bg: #0E1012;
+  --uira-surface: #191C20;
+  --uira-input: #191C20;
+  --uira-input-border: #646B75;
+  --uira-text: #EFF1F4;
+  --uira-text-muted: #9EA5B0;
+  --uira-label: #DCE0E6;
+  --uira-primary: #E6E9EE;
+  --uira-on-primary: #0E1012;
+  --uira-secondary: #272B30;
+  --uira-on-secondary: #EFF1F4;
+  --uira-ghost-bg: #FFFFFF14;
+  --uira-ghost-text: #EFF1F4;
+  --uira-ghost-border: #FFFFFF40;
+  --uira-accent: #B2C0D4;
+  --uira-link: #B2C0D4;
+  --uira-badge: #B2C0D4;
+  --uira-on-badge: #0E1012;
   --uira-font-title: 'Fira Sans', ui-sans-serif, system-ui, sans-serif;
   --uira-font-body: 'Fira Sans', ui-sans-serif, system-ui, sans-serif;
   --uira-title-weight: 700;
@@ -64,7 +64,7 @@ html, body {
 
 /* A cor da barra de rolagem é herdada pelo modal. */
 html {
-  color-scheme: light;
+  color-scheme: dark;
   scrollbar-width: thin;
   scrollbar-color: var(--uira-input-border) transparent;
 }
