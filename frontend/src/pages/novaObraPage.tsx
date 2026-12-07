@@ -1,9 +1,9 @@
 import { createContext, useContext, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
-import { Navigate, useSearchParams } from 'react-router'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import Button from '../components/button'
 import FormField, { type FormFieldProps } from '../components/formField'
 import { authStore } from '../stores/authStore'
-import { adicionarObraEmRevisao, listarObrasEmRevisao } from '../stores/listaRevisao'
+import { adicionarObraEmRevisao } from '../stores/listaRevisao'
 import { exemploCinemateca, exemploCinematecaId } from '../utils/exemploCinemateca'
 import { formatoDuracao, modeloLinkVideo, montarRegistroCinemateca, valoresIniciaisCinemateca, type RegistroCinemateca, type ValoresCinemateca } from '../utils/formularioCinemateca'
 import { identificarProdutor } from '../utils/perfilUsuario'
@@ -130,32 +130,28 @@ function ItemProgramacao({ tipo, chave, indice, remover }: {
 }
 
 function FormularioObra({ exemplo, produtorId }: { exemplo?: RegistroCinemateca; produtorId: string }) {
+  const navigate = useNavigate()
   const totalCategorias = exemplo?.categorias.length ?? 0
   const totalSessoes = exemplo?.sessoes.length ?? 0
   const proximaChave = useRef(totalCategorias + totalSessoes)
   const [categorias, setCategorias] = useState(() => Array.from({ length: totalCategorias }, (_, indice) => indice))
   const [sessoes, setSessoes] = useState(() => Array.from({ length: totalSessoes }, (_, indice) => totalCategorias + indice))
   const [valores] = useState(() => exemplo ? valoresIniciaisCinemateca(exemplo) : {})
-  const [resultado, setResultado] = useState<'sucesso' | 'invalido' | 'falha' | null>(null)
-  const [listaRevisao, setListaRevisao] = useState(() => {
-    try {
-      return listarObrasEmRevisao(produtorId)
-    } catch {
-      return []
-    }
-  })
+  const [resultado, setResultado] = useState<'invalido' | 'falha' | null>(null)
+  const enviado = useRef(false)
 
   function cadastrarObra(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (resultado === 'sucesso') return
+    if (enviado.current) return
     const obra = montarRegistroCinemateca(new FormData(event.currentTarget), categorias, sessoes)
     try {
-      const entrada = adicionarObraEmRevisao(produtorId, obra)
-      setListaRevisao(entradas => [entrada, ...entradas])
-      setResultado('sucesso')
+      adicionarObraEmRevisao(produtorId, obra)
     } catch {
       setResultado('falha')
+      return
     }
+    enviado.current = true
+    void navigate('/catalogo', { replace: true, state: { obraEmRevisao: true } })
   }
 
   return <ValoresIniciais.Provider value={valores}>
@@ -262,10 +258,7 @@ function FormularioObra({ exemplo, produtorId }: { exemplo?: RegistroCinemateca;
         </Secao>
 
         <div className="flex flex-wrap items-center gap-4">
-          <Button type="submit" size="form" disabled={resultado === 'sucesso'}>Cadastrar Obras</Button>
-          <p role="status" className="text-sm font-medium text-green-300">
-            {resultado === 'sucesso' && 'Sua obra foi adicionada à lista de revisão.'}
-          </p>
+          <Button type="submit" size="form">Cadastrar Obras</Button>
           {resultado === 'invalido' && <p role="alert" className="text-sm text-red-300">
             Preencha os campos obrigatórios e confira os valores destacados.
           </p>}
@@ -274,12 +267,6 @@ function FormularioObra({ exemplo, produtorId }: { exemplo?: RegistroCinemateca;
           </p>}
         </div>
       </form>
-      {listaRevisao.length > 0 && <details className="mt-6 rounded-xl border border-(--uira-ghost-border) bg-(--uira-surface) p-4 sm:p-6">
-        <summary className="cursor-pointer font-bold">Lista de revisão local ({listaRevisao.length})</summary>
-        <ul className="mt-3 space-y-2 text-sm text-(--uira-label)">
-          {listaRevisao.map(({ chave, obra }) => <li key={chave}>{obra.titulo}</li>)}
-        </ul>
-      </details>}
     </div>
   </ValoresIniciais.Provider>
 }

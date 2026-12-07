@@ -7,7 +7,7 @@ export interface LoginRequest {
 
 export interface TokenResponse {
   accessToken: string
-  refreshToken: string
+  refreshToken?: string
   tipo: string
 }
 
@@ -18,6 +18,7 @@ export async function login(
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      'X-Uira-Session': 'cookie',
     },
     body: JSON.stringify(request),
   })
@@ -33,15 +34,28 @@ export async function login(
     }
   }
 
-  if (typeof data.accessToken !== 'string' || typeof data.refreshToken !== 'string' || data.tipo !== 'Bearer') {
-        throw new Error('Resposta de login inválida.')
-      }
+  return lerTokens(data)
+}
 
+function lerTokens(data: { accessToken?: unknown; tipo?: unknown } | null): TokenResponse {
+  if (typeof data?.accessToken !== 'string' || data.tipo !== 'Bearer') {
+    throw new Error('Resposta de autenticação inválida.')
+  }
   return {
     accessToken: data.accessToken,
-    refreshToken: data.refreshToken,
     tipo: data.tipo,
   }
+}
+
+export async function renovar(): Promise<TokenResponse | null> {
+  const response = await fetch('/api/auth/renovar', {
+    method: 'POST',
+    headers: { 'X-Uira-Session': 'cookie' },
+    signal: AbortSignal.timeout(10_000),
+  })
+  if (response.status === 204 || response.status === 401) return null
+  if (!response.ok) throw new Error('Não foi possível renovar a sessão.')
+  return lerTokens(await response.json().catch(() => null))
 }
 
 // cadastropage:

@@ -15,6 +15,7 @@ import br.labprog.fluxarte.service.AuthService;
 import br.labprog.fluxarte.service.UsuarioService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,6 +32,8 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -133,6 +136,33 @@ class AuthControllerTest {
 
         verify(authService).login("carlos@fluxarte.com", "senha123");
         verify(jwtService).gerarToken(usuarioId, "carlos@fluxarte.com", TipoUsuario.ESPECTADOR);
+    }
+
+    @Test
+    void devePersistirERotacionarSessaoDoNavegadorViaCookie() throws Exception {
+        when(authService.login("carlos@fluxarte.com", "senha123")).thenReturn(refreshTokenTeste);
+        when(authService.renovar("refresh-anterior")).thenReturn(refreshTokenTeste);
+        when(jwtService.gerarToken(usuarioId, "carlos@fluxarte.com", TipoUsuario.ESPECTADOR))
+                .thenReturn("jwt-access-token-xyz");
+        var cookie = allOf(containsString("__Secure-uira_refresh=refresh-token-valido-123"),
+                containsString("Path=/api/auth"), containsString("Max-Age="),
+                containsString("Secure"), containsString("HttpOnly"), containsString("SameSite=Strict"));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .header("X-Uira-Session", "cookie")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest("carlos@fluxarte.com", "senha123"))))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Set-Cookie", cookie))
+                .andExpect(jsonPath("$.refreshToken").doesNotExist());
+
+        mockMvc.perform(post("/api/auth/renovar")
+                        .header("X-Uira-Session", "cookie")
+                        .cookie(new Cookie("__Secure-uira_refresh", "refresh-anterior")))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Set-Cookie", cookie))
+                .andExpect(jsonPath("$.accessToken").value("jwt-access-token-xyz"))
+                .andExpect(jsonPath("$.refreshToken").doesNotExist());
     }
 
     @Test

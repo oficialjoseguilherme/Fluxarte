@@ -1,4 +1,4 @@
-function lerPerfil(accessToken?: string): { role?: unknown; sub?: unknown } | null {
+function lerPerfil(accessToken?: string): { role?: unknown; sub?: unknown; exp?: unknown } | null {
   const payload = accessToken?.split('.')[1]
   if (!payload) return null
 
@@ -8,6 +8,11 @@ function lerPerfil(accessToken?: string): { role?: unknown; sub?: unknown } | nu
   } catch {
     return null
   }
+}
+
+export function expiracaoAccessToken(accessToken?: string): number | null {
+  const expiracao = lerPerfil(accessToken)?.exp
+  return typeof expiracao === 'number' && Number.isFinite(expiracao) ? expiracao * 1000 : null
 }
 
 export function ehProdutor(accessToken?: string): boolean {
