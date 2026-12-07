@@ -1,6 +1,7 @@
 package br.labprog.fluxarte.repository;
 
 import br.labprog.fluxarte.model.ObraAudiovisual;
+import br.labprog.fluxarte.model.enums.StatusAprovacao;
 import br.labprog.fluxarte.model.enums.StatusObra;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -35,20 +36,27 @@ public interface ObraAudiovisualRepository extends JpaRepository<ObraAudiovisual
     @EntityGraph(attributePaths = {"generos"})
     List<ObraAudiovisual> findByTituloContainingIgnoreCase(String titulo);
 
-    // RF09: busca direta por diretor
+    @EntityGraph(attributePaths = {"generos"})
+    List<ObraAudiovisual> findByTituloContainingIgnoreCaseAndStatusAprovacao(String titulo, StatusAprovacao statusAprovacao);
+
     @EntityGraph(attributePaths = {"generos"})
     List<ObraAudiovisual> findByDiretorContainingIgnoreCase(String diretor);
 
     @EntityGraph(attributePaths = {"generos"})
+    List<ObraAudiovisual> findByDiretorContainingIgnoreCaseAndStatusAprovacao(String diretor, StatusAprovacao statusAprovacao);
+
+    @EntityGraph(attributePaths = {"generos"})
     List<ObraAudiovisual> findByStatus(StatusObra status);
 
-    // RF13: obras disponiveis, ativas e dentro da janela de exibicao
-    // (data null = sem restricao, mesma regra de ObraAudiovisual.isExibivelEm)
+    @EntityGraph(attributePaths = {"generos"})
+    List<ObraAudiovisual> findByStatusAprovacao(StatusAprovacao statusAprovacao);
+
     @EntityGraph(attributePaths = {"generos"})
     @Query("""
             SELECT o FROM ObraAudiovisual o
             WHERE o.disponivel = true
               AND o.status = :status
+              AND o.statusAprovacao = br.labprog.fluxarte.model.enums.StatusAprovacao.APROVADO
               AND (o.dataInicioExibicao IS NULL OR o.dataInicioExibicao <= :agora)
               AND (o.dataFimExibicao IS NULL OR o.dataFimExibicao >= :agora)
             """)

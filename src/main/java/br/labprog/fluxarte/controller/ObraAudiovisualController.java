@@ -8,9 +8,11 @@ import br.labprog.fluxarte.service.ObraAudiovisualService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/obras")
@@ -20,8 +22,12 @@ public class ObraAudiovisualController {
     private final ObraAudiovisualService obraService;
 
     @PostMapping
-    public ResponseEntity<ObraAudiovisualResponse> cadastrar(@RequestBody ObraAudiovisualRequest request) {
-        ObraAudiovisualResponse response = obraService.cadastrar(request);
+    public ResponseEntity<ObraAudiovisualResponse> cadastrar(
+            @RequestBody ObraAudiovisualRequest request,
+            @AuthenticationPrincipal UUID usuarioId) {
+        ObraAudiovisualResponse response = usuarioId != null
+                ? obraService.cadastrar(request, usuarioId)
+                : obraService.cadastrar(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 

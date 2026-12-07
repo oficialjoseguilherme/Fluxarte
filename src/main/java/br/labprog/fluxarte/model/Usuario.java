@@ -76,6 +76,15 @@ public class Usuario {
     @Builder.Default
     private Set<ObraAudiovisual> favoritos = new HashSet<>();
 
+    @ManyToMany
+    @JoinTable(
+            name = "usuario_obras_interesse",
+            joinColumns = @JoinColumn(name = "usuario_id"),
+            inverseJoinColumns = @JoinColumn(name = "obra_id")
+    )
+    @Builder.Default
+    private Set<ObraAudiovisual> obrasInteresse = new HashSet<>();
+
     @Column(nullable = false)
     @Builder.Default
     private Boolean ativo = true;

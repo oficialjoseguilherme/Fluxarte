@@ -4,9 +4,12 @@ import br.labprog.fluxarte.dto.request.HistoricoVisualizacaoRequest;
 import br.labprog.fluxarte.dto.response.HistoricoVisualizacaoResponse;
 import br.labprog.fluxarte.model.MidiaStreaming;
 import br.labprog.fluxarte.model.ObraAudiovisual;
+import br.labprog.fluxarte.model.Recomendacao;
 import br.labprog.fluxarte.model.Usuario;
+import br.labprog.fluxarte.model.enums.AlgoritmoRecomendacao;
 import br.labprog.fluxarte.model.enums.TipoMidia;
 import br.labprog.fluxarte.repository.HistoricoVisualizacaoRepository;
+import br.labprog.fluxarte.repository.RecomendacaoRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -21,6 +24,7 @@ class HistoricoVisualizacaoServiceTest extends AbstractServiceTest {
 
     @Autowired HistoricoVisualizacaoService service;
     @Autowired HistoricoVisualizacaoRepository repository;
+    @Autowired RecomendacaoRepository recomendacaoRepository;
 
     @Test
     void deveRegistrarUmaLinhaPorSessaoEAssociarObraDaMidia() {
@@ -83,5 +87,21 @@ class HistoricoVisualizacaoServiceTest extends AbstractServiceTest {
         assertEquals(2, resultado.size());
         assertEquals(recente.id(), resultado.get(0).id());
         assertEquals(recente.id(), service.listarEntidadesPorUsuario(usuario.getId()).get(0).getId());
+    }
+
+    @Test
+    void deveInvalidarRecomendacoesAoRegistrarVisualizacao() {
+        Usuario usuario = salvarUsuario("historico-invalida@teste.com");
+        ObraAudiovisual obra = salvarObra("Obra Assistida");
+        MidiaStreaming midia = salvarMidia(obra, TipoMidia.PRINCIPAL);
+
+        recomendacaoRepository.saveAndFlush(Recomendacao.builder()
+                .usuario(usuario).obra(obra).algoritmo(AlgoritmoRecomendacao.PREFERENCIA_GENERO).score(0.8f).build());
+        assertEquals(1, recomendacaoRepository.findByUsuarioIdOrderByScoreDesc(usuario.getId()).size());
+
+        service.registrar(usuario.getId(), new HistoricoVisualizacaoRequest(midia.getId(), 300, true));
+        flushAndClear();
+
+        assertTrue(recomendacaoRepository.findByUsuarioIdOrderByScoreDesc(usuario.getId()).isEmpty());
     }
 }

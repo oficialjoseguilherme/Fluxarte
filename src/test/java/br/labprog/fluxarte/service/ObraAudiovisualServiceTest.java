@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import br.labprog.fluxarte.exceptions.RecursoNaoEncontradoException;
 import br.labprog.fluxarte.exceptions.RegraNegocioException;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Set;
 
@@ -22,6 +23,7 @@ class ObraAudiovisualServiceTest extends AbstractServiceTest {
 
     @Autowired ObraAudiovisualService service;
     @Autowired GeneroObraRepository generoRepository;
+    @Autowired AvaliacaoService avaliacaoService;
 
     @Test
     void deveCadastrarComTituloNormalizadoEValoresPadrao() {
@@ -159,6 +161,27 @@ class ObraAudiovisualServiceTest extends AbstractServiceTest {
         assertTrue(service.removerGenero(primeira.getId(), NomeGenero.DOCUMENTARIO).generos().isEmpty());
         assertThrows(RegraNegocioException.class, () -> service.adicionarGenero(primeira.getId(), null));
         assertThrows(RegraNegocioException.class, () -> service.removerGenero(primeira.getId(), null));
+    }
+
+    @Test
+    void devePreencherMediaETotalDeAvaliacoesNaConsultaEListagem() {
+        ObraAudiovisual obra = salvarObra("Obra Avaliada");
+        var u1 = salvarUsuario("av1@fluxarte.com");
+        var u2 = salvarUsuario("av2@fluxarte.com");
+
+        avaliacaoService.avaliar(u1.getId(), obra.getId(), new BigDecimal("4.5"));
+        avaliacaoService.avaliar(u2.getId(), obra.getId(), new BigDecimal("3.5"));
+
+        ObraAudiovisualResponse detalhada = service.buscarPorId(obra.getId());
+        assertEquals(new BigDecimal("4.00"), detalhada.mediaAvaliacoes());
+        assertEquals(2L, detalhada.totalAvaliacoes());
+
+        ObraAudiovisualResponse daLista = service.listarTodas().stream()
+                .filter(o -> o.id().equals(obra.getId()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(new BigDecimal("4.00"), daLista.mediaAvaliacoes());
+        assertEquals(2L, daLista.totalAvaliacoes());
     }
 
     @Test

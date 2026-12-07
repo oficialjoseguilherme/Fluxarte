@@ -13,6 +13,7 @@ import br.labprog.fluxarte.model.enums.NomeGenero;
 import br.labprog.fluxarte.model.enums.UnidadeFederativa;
 import br.labprog.fluxarte.repository.GeneroObraRepository;
 import br.labprog.fluxarte.repository.ObraAudiovisualRepository;
+import br.labprog.fluxarte.repository.RecomendacaoRepository;
 import br.labprog.fluxarte.repository.UsuarioRepository;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -34,6 +36,7 @@ public class UsuarioService {
     private final UsuarioMapper usuarioMapper;
     private final GeneroObraRepository generoRepository;
     private final ObraAudiovisualRepository obraRepository;
+    private final RecomendacaoRepository recomendacaoRepository;
 
     @Transactional
     public UsuarioResponse cadastrar(UsuarioCadastroRequest request) {
@@ -91,11 +94,17 @@ public class UsuarioService {
         if (aceitaConteudoAdulto != null) {
             usuario.setAceitaConteudoAdulto(aceitaConteudoAdulto);
         }
+        boolean estadoAlterado = false;
         if (estado != null) {
-            usuario.setEstado(UnidadeFederativa.normalizarOuLancar(estado));
+            String estadoNormalizado = UnidadeFederativa.normalizarOuLancar(estado);
+            estadoAlterado = !Objects.equals(estadoNormalizado, usuario.getEstado());
+            usuario.setEstado(estadoNormalizado);
         }
 
         Usuario salvo = usuarioRepository.save(usuario);
+        if (estadoAlterado) {
+            recomendacaoRepository.deleteByUsuarioId(id);
+        }
         return usuarioMapper.toResponse(salvo);
     }
 
@@ -110,12 +119,13 @@ public class UsuarioService {
             throw new RegraNegocioException("A lista de obras de interesse não pode ser nula");
         }
         Usuario usuario = buscarEntidadePorId(id);
-        usuario.getFavoritos().clear();
+        usuario.getObrasInteresse().clear();
         for (Long obraId : obraIds) {
-            obraRepository.findById(obraId).ifPresent(usuario.getFavoritos()::add);
+            obraRepository.findById(obraId).ifPresent(usuario.getObrasInteresse()::add);
         }
         Usuario salvo = usuarioRepository.save(usuario);
-        return salvo.getFavoritos().stream()
+        recomendacaoRepository.deleteByUsuarioId(id);
+        return salvo.getObrasInteresse().stream()
                 .map(ObraAudiovisual::getId)
                 .collect(Collectors.toSet());
     }
@@ -123,7 +133,7 @@ public class UsuarioService {
     @Transactional(readOnly = true)
     public Set<Long> listarObrasInteresse(UUID id) {
         Usuario usuario = buscarEntidadePorId(id);
-        return usuario.getFavoritos().stream()
+        return usuario.getObrasInteresse().stream()
                 .map(ObraAudiovisual::getId)
                 .collect(Collectors.toSet());
     }
@@ -155,6 +165,7 @@ public class UsuarioService {
                     .ifPresent(usuario.getGenerosPreferidos()::add);
         }
         Usuario salvo = usuarioRepository.save(usuario);
+        recomendacaoRepository.deleteByUsuarioId(id);
         return salvo.getGenerosPreferidos().stream()
                 .map(GeneroObra::getNome)
                 .collect(Collectors.toSet());

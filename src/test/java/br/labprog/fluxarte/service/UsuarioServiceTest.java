@@ -2,8 +2,15 @@ package br.labprog.fluxarte.service;
 
 import br.labprog.fluxarte.dto.request.UsuarioCadastroRequest;
 import br.labprog.fluxarte.dto.response.UsuarioResponse;
+import br.labprog.fluxarte.model.GeneroObra;
+import br.labprog.fluxarte.model.ObraAudiovisual;
+import br.labprog.fluxarte.model.Recomendacao;
 import br.labprog.fluxarte.model.Usuario;
+import br.labprog.fluxarte.model.enums.AlgoritmoRecomendacao;
+import br.labprog.fluxarte.model.enums.NomeGenero;
 import br.labprog.fluxarte.model.enums.TipoUsuario;
+import br.labprog.fluxarte.repository.GeneroObraRepository;
+import br.labprog.fluxarte.repository.RecomendacaoRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -13,6 +20,7 @@ import br.labprog.fluxarte.exceptions.RecursoNaoEncontradoException;
 import br.labprog.fluxarte.exceptions.RegraNegocioException;
 
 import java.time.LocalDate;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -21,6 +29,8 @@ class UsuarioServiceTest extends AbstractServiceTest {
 
     @Autowired UsuarioService service;
     @Autowired PasswordEncoder passwordEncoder;
+    @Autowired GeneroObraRepository generoRepository;
+    @Autowired RecomendacaoRepository recomendacaoRepository;
 
     @Test
     void deveCadastrarUsuarioComSenhaCodificadaEValoresPadrao() {
@@ -111,5 +121,56 @@ class UsuarioServiceTest extends AbstractServiceTest {
         UsuarioCadastroRequest semSenha = new UsuarioCadastroRequest(
                 "Sem senha", "sem-senha@teste.com", null, LocalDate.of(2000, 1, 1), null, false);
         assertThrows(RegraNegocioException.class, () -> service.cadastrar(semSenha));
+    }
+
+    @Test
+    void deveSepararObrasInteresseDeFavoritos() {
+        Usuario usuario = salvarUsuario("separacao-interesse@teste.com");
+        ObraAudiovisual favorito = salvarObra("Obra Favorita");
+        ObraAudiovisual interesse = salvarObra("Obra Interesse");
+
+        usuario.getFavoritos().add(favorito);
+        usuarioRepository.saveAndFlush(usuario);
+
+        Set<Long> salvas = service.atualizarObrasInteresse(usuario.getId(), Set.of(interesse.getId()));
+        flushAndClear();
+
+        assertEquals(Set.of(interesse.getId()), salvas);
+        assertEquals(Set.of(interesse.getId()), service.listarObrasInteresse(usuario.getId()));
+
+        Usuario recarregado = usuarioRepository.findById(usuario.getId()).orElseThrow();
+        assertEquals(1, recarregado.getFavoritos().size());
+        assertTrue(recarregado.getFavoritos().stream().anyMatch(o -> o.getId().equals(favorito.getId())));
+        assertEquals(1, recarregado.getObrasInteresse().size());
+        assertTrue(recarregado.getObrasInteresse().stream().anyMatch(o -> o.getId().equals(interesse.getId())));
+    }
+
+    @Test
+    void deveInvalidarRecomendacoesAoAlterarEstadoGenerosOuObrasInteresse() {
+        Usuario usuario = salvarUsuario("invalida-rec@teste.com");
+        ObraAudiovisual obra = salvarObra("Obra Cache");
+        generoRepository.saveAndFlush(GeneroObra.builder().nome(NomeGenero.DRAMA).build());
+
+        recomendacaoRepository.saveAndFlush(Recomendacao.builder()
+                .usuario(usuario).obra(obra).algoritmo(AlgoritmoRecomendacao.PREFERENCIA_GENERO).score(0.9f).build());
+        service.atualizarPerfil(usuario.getId(), null, null, "SP");
+        flushAndClear();
+        assertTrue(recomendacaoRepository.findByUsuarioIdOrderByScoreDesc(usuario.getId()).isEmpty());
+
+        Usuario u2 = usuarioRepository.findById(usuario.getId()).orElseThrow();
+        ObraAudiovisual o2 = obraRepository.findById(obra.getId()).orElseThrow();
+        recomendacaoRepository.saveAndFlush(Recomendacao.builder()
+                .usuario(u2).obra(o2).algoritmo(AlgoritmoRecomendacao.PREFERENCIA_GENERO).score(0.9f).build());
+        service.atualizarGenerosPreferidos(usuario.getId(), Set.of(NomeGenero.DRAMA));
+        flushAndClear();
+        assertTrue(recomendacaoRepository.findByUsuarioIdOrderByScoreDesc(usuario.getId()).isEmpty());
+
+        Usuario u3 = usuarioRepository.findById(usuario.getId()).orElseThrow();
+        ObraAudiovisual o3 = obraRepository.findById(obra.getId()).orElseThrow();
+        recomendacaoRepository.saveAndFlush(Recomendacao.builder()
+                .usuario(u3).obra(o3).algoritmo(AlgoritmoRecomendacao.OBRA_INTERESSE).score(0.9f).build());
+        service.atualizarObrasInteresse(usuario.getId(), Set.of(obra.getId()));
+        flushAndClear();
+        assertTrue(recomendacaoRepository.findByUsuarioIdOrderByScoreDesc(usuario.getId()).isEmpty());
     }
 }
