@@ -80,6 +80,10 @@ export async function register(request: registerRequest): Promise<void> {
   })
   if (!response.ok) {
     const erro = await response.json().catch(() => null)
+    const primeiroErro = Array.isArray(erro?.erros) ? erro.erros[0]?.mensagem : null
+    if (typeof primeiroErro === 'string' && primeiroErro) {
+      throw new Error(primeiroErro)
+    }
     if (erro && erro.mensagem && typeof erro.mensagem === 'string') {
       throw new Error(erro.mensagem)
     }

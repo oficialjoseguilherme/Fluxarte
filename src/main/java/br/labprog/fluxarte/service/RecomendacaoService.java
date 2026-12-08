@@ -138,20 +138,14 @@ public class RecomendacaoService {
                 .map(recomendacaoMapper::toResponse)
                 .toList();
 
-        List<PrateleiraResponse> prateleiras = new ArrayList<>();
-
-        prateleiras.add(new PrateleiraResponse(
-                "em-alta-para-voce",
-                "Em Sintonia com Você",
-                todosResponses
-        ));
+        List<PrateleiraResponse> especificas = new ArrayList<>();
 
         List<RecomendacaoResponse> porHistorico = recomendacoes.stream()
                 .filter(r -> r.getAlgoritmo() == AlgoritmoRecomendacao.HISTORICO)
                 .map(recomendacaoMapper::toResponse)
                 .toList();
         if (!porHistorico.isEmpty()) {
-            prateleiras.add(new PrateleiraResponse(
+            especificas.add(new PrateleiraResponse(
                     "porque-voce-assistiu",
                     "Porque Você Assistiu",
                     porHistorico
@@ -163,7 +157,7 @@ public class RecomendacaoService {
                 .map(recomendacaoMapper::toResponse)
                 .toList();
         if (!porGostoSeed.isEmpty()) {
-            prateleiras.add(new PrateleiraResponse(
+            especificas.add(new PrateleiraResponse(
                     "com-base-no-seu-gosto",
                     "Com Base no Seu Gosto",
                     porGostoSeed
@@ -175,7 +169,7 @@ public class RecomendacaoService {
                 .map(recomendacaoMapper::toResponse)
                 .toList();
         if (!porDiretor.isEmpty()) {
-            prateleiras.add(new PrateleiraResponse(
+            especificas.add(new PrateleiraResponse(
                     "mesmo-diretor",
                     "Mais Obras dos Seus Diretores Favoritos",
                     porDiretor
@@ -191,7 +185,7 @@ public class RecomendacaoService {
             String nomeEstado = UnidadeFederativa.buscarPorSigla(usuario.getEstado())
                     .map(UnidadeFederativa::getNome)
                     .orElse("Sua Região");
-            prateleiras.add(new PrateleiraResponse(
+            especificas.add(new PrateleiraResponse(
                     "cinema-perto-de-voce",
                     "Cinema Perto de Você: " + nomeEstado,
                     porGeo
@@ -203,7 +197,7 @@ public class RecomendacaoService {
                 .map(recomendacaoMapper::toResponse)
                 .toList();
         if (!porIdade.isEmpty()) {
-            prateleiras.add(new PrateleiraResponse(
+            especificas.add(new PrateleiraResponse(
                     "no-seu-momento",
                     "No Seu Momento",
                     porIdade
@@ -215,14 +209,38 @@ public class RecomendacaoService {
                 .map(recomendacaoMapper::toResponse)
                 .toList();
         if (!porSazonal.isEmpty()) {
-            prateleiras.add(new PrateleiraResponse(
+            especificas.add(new PrateleiraResponse(
                     "especial-da-temporada",
                     obterTituloSazonal(LocalDate.now().getMonthValue()),
                     porSazonal
             ));
         }
 
+        List<PrateleiraResponse> prateleiras = new ArrayList<>();
+        boolean prateleiraEspecificaIdenticaATodos = especificas.size() == 1
+                && mesmosItens(todosResponses, especificas.get(0).itens());
+        if (!prateleiraEspecificaIdenticaATodos) {
+            prateleiras.add(new PrateleiraResponse(
+                    "em-alta-para-voce",
+                    "Em Sintonia com Você",
+                    todosResponses
+            ));
+        }
+        prateleiras.addAll(especificas);
+
         return new RecomendacaoHomeResponse(destaque, prateleiras);
+    }
+
+    private boolean mesmosItens(List<RecomendacaoResponse> a, List<RecomendacaoResponse> b) {
+        if (a.size() != b.size()) {
+            return false;
+        }
+        for (int i = 0; i < a.size(); i++) {
+            if (!Objects.equals(a.get(i).obraId(), b.get(i).obraId())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private void porPreferenciaGenero(Usuario usuario, List<ObraAudiovisual> candidatas,

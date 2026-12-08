@@ -5,9 +5,11 @@ import {
   solicitarProdutor,
   type SolicitacaoProdutorResponse,
 } from '../apis/produtorApi'
+import { carregarCatalogo } from '../actions/catalogoActions'
 import {
   atualizarEstadoUsuario,
   atualizarGenerosPreferidos,
+  atualizarRecomendacoes,
   buscarEstadoUsuario,
   listarEstadosDisponiveis,
   listarGenerosDisponiveis,
@@ -121,7 +123,13 @@ export default function PerfilPage() {
         requisicoes.push(atualizarEstadoUsuario(accessToken, estado))
       }
       await Promise.all(requisicoes)
-      setMensagem('Preferências e localização salvas com sucesso! Suas recomendações foram atualizadas.')
+      try {
+        await atualizarRecomendacoes(accessToken)
+        void carregarCatalogo({ forcar: true, incluirRecomendacoes: true })
+        setMensagem('Preferências e localização salvas com sucesso! Suas recomendações foram atualizadas.')
+      } catch {
+        setMensagem('Preferências salvas, mas não foi possível atualizar as recomendações agora.')
+      }
     } catch {
       setMensagem('Não foi possível salvar suas preferências.')
     } finally {

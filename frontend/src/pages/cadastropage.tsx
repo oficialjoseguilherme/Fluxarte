@@ -57,6 +57,7 @@ export default function CadastroPage() {
                 type="text"
                 name="nome"
                 required
+                maxLength={225}
                 autoComplete="name"
                 placeholder="Seu nome"
                />
@@ -64,6 +65,7 @@ export default function CadastroPage() {
                 type="email"
                 name="email"
                 required
+                maxLength={225}
                 autoComplete="email"
                 placeholder="seu@email.com"
                />
@@ -72,8 +74,10 @@ export default function CadastroPage() {
                 type="password"
                 name="senha"
                 required
+                minLength={8}
+                maxLength={72}
                 autoComplete="new-password"
-                placeholder="Crie uma senha"
+                placeholder="Mínimo 8 caracteres"
                />
               <FormField id="birthday" label="Data de Nascimento" labelClassName="mt-4"
                   type="date"

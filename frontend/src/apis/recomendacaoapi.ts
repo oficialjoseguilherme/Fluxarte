@@ -109,3 +109,12 @@ export async function atualizarEstadoUsuario(accessToken: string, estado: string
   )
   if (!response.ok) throw new Error('Não foi possível salvar o estado.')
 }
+
+export async function atualizarRecomendacoes(accessToken: string): Promise<void> {
+  const response = await fetchAutenticado(
+    '/api/recomendacoes/atualizar',
+    { method: 'POST' },
+    { accessToken },
+  )
+  if (!response.ok) throw new Error('Não foi possível atualizar as recomendações.')
+}

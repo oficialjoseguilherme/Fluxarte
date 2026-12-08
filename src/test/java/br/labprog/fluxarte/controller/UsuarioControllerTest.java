@@ -4,6 +4,7 @@ import br.labprog.fluxarte.dto.request.AtualizarPerfilRequest;
 import br.labprog.fluxarte.dto.response.UsuarioResponse;
 import br.labprog.fluxarte.exceptions.ExceptionGlobalHandler;
 import br.labprog.fluxarte.model.enums.TipoUsuario;
+import br.labprog.fluxarte.service.FotoPerfilService;
 import br.labprog.fluxarte.service.UsuarioService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -34,6 +35,9 @@ class UsuarioControllerTest {
 
     @Mock
     private UsuarioService usuarioService;
+
+    @Mock
+    private FotoPerfilService fotoPerfilService;
 
     @InjectMocks
     private UsuarioController usuarioController;
