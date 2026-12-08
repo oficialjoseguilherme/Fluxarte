@@ -9,6 +9,7 @@ import br.labprog.fluxarte.exceptions.RegraNegocioException;
 import br.labprog.fluxarte.model.enums.ClassificacaoIndicativa;
 import br.labprog.fluxarte.model.enums.NomeGenero;
 import br.labprog.fluxarte.model.enums.StatusAprovacao;
+import br.labprog.fluxarte.repository.UsuarioRepository;
 import br.labprog.fluxarte.security.JwtFilter;
 import br.labprog.fluxarte.security.JwtService;
 import br.labprog.fluxarte.service.AprovacaoService;
@@ -46,6 +47,7 @@ class AdminAprovacaoControllerTest {
     @Autowired private ObjectMapper objectMapper;
 
     @MockitoBean private AprovacaoService aprovacaoService;
+    @MockitoBean private UsuarioRepository usuarioRepository;
     @MockitoBean private JwtService jwtService;
 
     private UsernamePasswordAuthenticationToken auth(UUID id, String role) {

@@ -61,6 +61,15 @@ dispatcher.register((action) => {
       estado = { ...estado, tokens: null, enviando: false, erro: null }
       break
 
+    case 'LOGOUT':
+      estado = {
+        enviando: false,
+        erro: null,
+        tokens: null,
+        visitante: false,
+      }
+      break
+
     case 'VISITANTE_ENTROU':
       estado = {
         enviando: false,

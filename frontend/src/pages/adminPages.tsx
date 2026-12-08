@@ -57,12 +57,14 @@ function Gestao<T>({ recurso, titulo, rotuloBusca, resumir, editor }: GestaoProp
   const [pagina, setPagina] = useState(0)
   const [versao, setVersao] = useState(0)
   const [resultado, setResultado] = useState<ResultadosAdmin<T> | null>(null)
-  const [carregando, setCarregando] = useState(true)
+  const [chaveConcluida, setChaveConcluida] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
   const [mensagem, setMensagem] = useState('')
   const [edicao, setEdicao] = useState<T | null>(null)
   const areaEdicao = useRef<HTMLDivElement>(null)
+  const chaveCarregamento = `${recurso}:${consulta}:${pagina}:${versao}`
+  const carregando = chaveConcluida !== chaveCarregamento
 
   useEffect(() => {
     if (edicao) areaEdicao.current?.focus()
@@ -71,14 +73,12 @@ function Gestao<T>({ recurso, titulo, rotuloBusca, resumir, editor }: GestaoProp
   useEffect(() => {
     const controller = new AbortController()
     const busca = new URLSearchParams({ q: consulta, pagina: String(pagina) })
-    setCarregando(true)
-    setErro('')
     void requisitarAdmin<ResultadosAdmin<T>>(token, `${recurso}?${busca}`, { signal: controller.signal })
-      .then(dados => { if (!controller.signal.aborted) setResultado(dados) })
+      .then(dados => { if (!controller.signal.aborted) { setResultado(dados); setErro('') } })
       .catch(falha => { if (!controller.signal.aborted) { setResultado(null); setErro(mensagemErro(falha)) } })
-      .finally(() => { if (!controller.signal.aborted) setCarregando(false) })
+      .finally(() => { if (!controller.signal.aborted) setChaveConcluida(chaveCarregamento) })
     return () => controller.abort()
-  }, [token, recurso, consulta, pagina, versao])
+  }, [token, recurso, consulta, pagina, versao, chaveCarregamento])
 
   function buscar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

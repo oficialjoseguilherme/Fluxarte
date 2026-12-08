@@ -1,11 +1,10 @@
 import type { Obra } from '../types/catalog'
+import { fetchAutenticado } from './httpClient'
 
 export async function listarObras(
-    accessToken?: string,
+  accessToken?: string,
 ): Promise<Obra[]> {
-  const response = await fetch('/api/obras', {
-    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
-  })
+  const response = await fetchAutenticado('/api/obras', {}, { opcional: true, accessToken })
 
   const data = await response.json().catch(() => null)
 

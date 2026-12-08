@@ -3,7 +3,6 @@ package br.labprog.fluxarte.controller;
 import br.labprog.fluxarte.dto.request.AtualizarPerfilRequest;
 import br.labprog.fluxarte.dto.response.UsuarioResponse;
 import br.labprog.fluxarte.exceptions.ExceptionGlobalHandler;
-import br.labprog.fluxarte.exceptions.RecursoNaoEncontradoException;
 import br.labprog.fluxarte.model.Usuario;
 import br.labprog.fluxarte.model.enums.TipoUsuario;
 import br.labprog.fluxarte.service.UsuarioService;

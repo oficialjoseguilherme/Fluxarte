@@ -1,29 +1,23 @@
-import { register } from '../apis/authapi'
-import type { registerRequest } from "../apis/authapi"
+import { login, logout, register } from '../apis/authapi'
+import type { LoginRequest, registerRequest } from '../apis/authapi'
+import { renovarSessaoSingleFlight } from '../apis/httpClient'
 import { dispatcher } from '../dispatchers/dispatcher'
-import { cadastroStore } from '../stores/cadastroStore'
-import { login, renovar } from '../apis/authapi'
-import type { LoginRequest } from '../apis/authapi'
 import { authStore } from '../stores/authStore'
+import { cadastroStore } from '../stores/cadastroStore'
 
-let renovacaoEmCurso: Promise<void> | null = null
+export async function renovarSessao(): Promise<void> {
+  await renovarSessaoSingleFlight()
+}
 
-export function renovarSessao(): Promise<void> {
-  if (renovacaoEmCurso) return renovacaoEmCurso
-
-  const sessaoAnterior = authStore.getSnapshot().tokens
-  const requisicao = navigator.locks
-    ? navigator.locks.request('uira-renovar-sessao', () => renovar())
-    : renovar()
-
-  renovacaoEmCurso = requisicao.then(tokens => {
-    if (authStore.getSnapshot().tokens !== sessaoAnterior) return
-    if (tokens) dispatcher.dispatch({ type: 'LOGIN_SUCESSO', tokens })
-    else if (sessaoAnterior) dispatcher.dispatch({ type: 'SESSAO_ENCERRADA' })
-  }).finally(() => {
-    renovacaoEmCurso = null
-  })
-  return renovacaoEmCurso
+export async function sair(): Promise<void> {
+  const refreshToken = authStore.getSnapshot().tokens?.refreshToken
+  try {
+    await logout(refreshToken)
+  } catch {
+    // Garante limpeza local mesmo se a chamada falhar.
+  } finally {
+    dispatcher.dispatch({ type: 'LOGOUT' })
+  }
 }
 
 export async function entrar(dados: LoginRequest): Promise<void> {

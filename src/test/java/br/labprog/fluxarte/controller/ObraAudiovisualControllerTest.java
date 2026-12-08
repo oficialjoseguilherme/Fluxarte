@@ -8,6 +8,7 @@ import br.labprog.fluxarte.model.GeneroObra;
 import br.labprog.fluxarte.model.enums.ClassificacaoIndicativa;
 import br.labprog.fluxarte.model.enums.NomeGenero;
 import br.labprog.fluxarte.model.enums.StatusObra;
+import br.labprog.fluxarte.repository.UsuarioRepository;
 import br.labprog.fluxarte.security.JwtService;
 import br.labprog.fluxarte.service.ObraAudiovisualService;
 import org.junit.jupiter.api.Test;
@@ -47,6 +48,9 @@ class ObraAudiovisualControllerTest {
 
     @MockitoBean
     private JwtService jwtService;
+
+    @MockitoBean
+    private UsuarioRepository usuarioRepository;
 
     @Test
     void cadastrar_comDadosValidos_deveRetornar201ComObraCriada() throws Exception {

@@ -1,4 +1,5 @@
 import type { Obra } from '../types/catalog'
+import { fetchAutenticado } from './httpClient'
 
 export interface ObraAdmin {
   obra: Obra
@@ -25,10 +26,15 @@ export interface ResultadosAdmin<T> {
 }
 
 export async function requisitarAdmin<T>(token: string, caminho: string, opcoes: RequestInit = {}): Promise<T> {
-  const response = await fetch(`/api/admin/${caminho}`, {
-    ...opcoes,
-    headers: { Authorization: `Bearer ${token}`, ...(opcoes.body && { 'Content-Type': 'application/json' }) },
-  })
+  const headers = new Headers(opcoes.headers)
+  if (opcoes.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
+  const response = await fetchAutenticado(
+    `/api/admin/${caminho}`,
+    { ...opcoes, headers },
+    { accessToken: token },
+  )
   if (response.status === 403 || response.status === 401) {
     throw new Error('O acesso administrativo não está disponível para esta sessão.')
   }

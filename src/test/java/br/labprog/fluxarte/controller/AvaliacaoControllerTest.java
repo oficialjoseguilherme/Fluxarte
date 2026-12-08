@@ -4,6 +4,7 @@ import br.labprog.fluxarte.dto.request.AvaliacaoRequest;
 import br.labprog.fluxarte.dto.response.AvaliacaoResumoResponse;
 import br.labprog.fluxarte.exceptions.RecursoNaoEncontradoException;
 import br.labprog.fluxarte.exceptions.RegraNegocioException;
+import br.labprog.fluxarte.repository.UsuarioRepository;
 import br.labprog.fluxarte.security.JwtService;
 import br.labprog.fluxarte.service.AvaliacaoService;
 import org.junit.jupiter.api.Test;
@@ -44,6 +45,9 @@ class AvaliacaoControllerTest {
 
     @MockitoBean
     private JwtService jwtService;
+
+    @MockitoBean
+    private UsuarioRepository usuarioRepository;
 
     @Test
     void obterResumo_autenticado_deveRetornar200ComMinhaNota() throws Exception {

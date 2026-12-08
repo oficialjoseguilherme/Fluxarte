@@ -1,12 +1,15 @@
 import type { Midia } from '../types/midia'
+import { fetchAutenticado } from './httpClient'
 
 export async function buscarMidiaPrincipal(
-    obraId: number,
-    accessToken?: string,
+  obraId: number,
+  accessToken?: string,
 ): Promise<Midia | null> {
-  const response = await fetch(`/api/midias/obra/${obraId}?tipo=PRINCIPAL`, {
-    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
-  })
+  const response = await fetchAutenticado(
+    `/api/midias/obra/${obraId}?tipo=PRINCIPAL`,
+    {},
+    { opcional: true, accessToken },
+  )
 
   const data = await response.json().catch(() => null)
 
