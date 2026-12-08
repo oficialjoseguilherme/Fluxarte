@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.io.ByteArrayOutputStream;
 
 final class ImagemUpload {
     private static final int LIMITE_BYTES = 1024 * 1024;
@@ -36,6 +37,18 @@ final class ImagemUpload {
         } finally {
             Files.deleteIfExists(temporario);
         }
+    }
+
+    static byte[] converterPng(MultipartFile arquivo, int dimensao) throws IOException {
+        if (arquivo.isEmpty() || arquivo.getSize() > LIMITE_BYTES) {
+            throw new RegraNegocioException("Envie uma imagem de até 1 MB.");
+        }
+        var foto = redimensionar(lerImagem(arquivo), dimensao);
+        var saida = new ByteArrayOutputStream();
+        if (!ImageIO.write(foto, "png", saida)) {
+            throw new IOException("Codificador PNG indisponível.");
+        }
+        return saida.toByteArray();
     }
 
     private static BufferedImage lerImagem(MultipartFile arquivo) {

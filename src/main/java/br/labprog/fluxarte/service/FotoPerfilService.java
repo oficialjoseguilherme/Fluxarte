@@ -14,12 +14,18 @@ import java.util.UUID;
 public class FotoPerfilService {
     private static final int DIMENSAO_FOTO = 512;
     private final Path diretorio;
+    private final ArmazenamentoR2 r2;
 
-    public FotoPerfilService(@Value("${fluxarte.perfil.fotos-diretorio:.local/fotos-perfil}") Path diretorio) {
+    public FotoPerfilService(@Value("${fluxarte.perfil.fotos-diretorio:.local/fotos-perfil}") Path diretorio,
+                             ArmazenamentoR2 r2) {
         this.diretorio = diretorio;
+        this.r2 = r2;
     }
 
     public byte[] buscar(UUID usuarioId) throws IOException {
+        if (r2.ativo()) {
+            return r2.ler(chave(usuarioId));
+        }
         try {
             return Files.readAllBytes(caminho(usuarioId));
         } catch (NoSuchFileException excecao) {
@@ -28,7 +34,15 @@ public class FotoPerfilService {
     }
 
     public void salvar(UUID usuarioId, MultipartFile arquivo) throws IOException {
+        if (r2.ativo()) {
+            r2.gravar(chave(usuarioId), ImagemUpload.converterPng(arquivo, DIMENSAO_FOTO));
+            return;
+        }
         ImagemUpload.gravarPng(arquivo, caminho(usuarioId), DIMENSAO_FOTO);
+    }
+
+    private String chave(UUID usuarioId) {
+        return "perfil/" + usuarioId + ".png";
     }
 
     private Path caminho(UUID usuarioId) {
