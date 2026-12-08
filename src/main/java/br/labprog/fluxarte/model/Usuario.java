@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
 import java.time.LocalDate;
@@ -23,6 +24,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@DynamicUpdate
 
 
 public class Usuario {
@@ -75,6 +77,15 @@ public class Usuario {
     )
     @Builder.Default
     private Set<ObraAudiovisual> favoritos = new HashSet<>();
+
+    @ManyToMany
+    @JoinTable(
+            name = "usuario_obras_interesse",
+            joinColumns = @JoinColumn(name = "usuario_id"),
+            inverseJoinColumns = @JoinColumn(name = "obra_id")
+    )
+    @Builder.Default
+    private Set<ObraAudiovisual> obrasInteresse = new HashSet<>();
 
     @Column(nullable = false)
     @Builder.Default

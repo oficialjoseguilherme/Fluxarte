@@ -1,11 +1,11 @@
 import type { Obra } from '../types/catalog'
+import { fetchAutenticado } from './httpClient'
 
 export async function listarObras(
-    accessToken?: string,
+  accessToken?: string,
+  signal?: AbortSignal,
 ): Promise<Obra[]> {
-  const response = await fetch('/api/obras', {
-    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
-  })
+  const response = await fetchAutenticado('/api/obras', { signal }, { opcional: true, accessToken })
 
   const data = await response.json().catch(() => null)
 
@@ -23,4 +23,13 @@ export async function listarObras(
   }
 
   return data as Obra[]
+}
+
+export async function listarObrasBombando(signal: AbortSignal): Promise<{ obraId: number; espectadores: number }[]> {
+  const response = await fetchAutenticado('/api/obras/bombando', { signal }, { opcional: true })
+  if (!response.ok) throw new Error('Não foi possível carregar o ranking.')
+
+  const dados = await response.json()
+  if (!Array.isArray(dados)) throw new Error('Resposta do ranking inválida.')
+  return dados
 }

@@ -2,8 +2,6 @@ package br.labprog.fluxarte.controller;
 
 import br.labprog.fluxarte.dto.response.RecomendacaoHomeResponse;
 import br.labprog.fluxarte.dto.response.RecomendacaoResponse;
-import br.labprog.fluxarte.mapper.RecomendacaoMapper;
-import br.labprog.fluxarte.model.Recomendacao;
 import br.labprog.fluxarte.service.RecomendacaoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -23,28 +21,19 @@ import java.util.UUID;
 public class RecomendacaoController {
 
     private final RecomendacaoService recomendacaoService;
-    private final RecomendacaoMapper recomendacaoMapper;
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping
     public ResponseEntity<List<RecomendacaoResponse>> listar(Authentication authentication) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
-        List<Recomendacao> recomendacoes = recomendacaoService.obterOuGerarRecomendacoes(usuarioId);
-        List<RecomendacaoResponse> responses = recomendacoes.stream()
-                .map(recomendacaoMapper::toResponse)
-                .toList();
-        return ResponseEntity.ok(responses);
+        return ResponseEntity.ok(recomendacaoService.obterOuGerarResponses(usuarioId));
     }
 
     @PreAuthorize("isAuthenticated()")
     @PostMapping("/atualizar")
     public ResponseEntity<List<RecomendacaoResponse>> atualizar(Authentication authentication) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
-        List<Recomendacao> recomendacoes = recomendacaoService.gerarParaUsuario(usuarioId);
-        List<RecomendacaoResponse> responses = recomendacoes.stream()
-                .map(recomendacaoMapper::toResponse)
-                .toList();
-        return ResponseEntity.ok(responses);
+        return ResponseEntity.ok(recomendacaoService.gerarResponsesParaUsuario(usuarioId));
     }
 
     @PreAuthorize("isAuthenticated()")

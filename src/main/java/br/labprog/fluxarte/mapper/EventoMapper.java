@@ -14,10 +14,18 @@ import java.time.LocalDate;
 public interface EventoMapper {
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "origem", ignore = true)
+    @Mapping(target = "idExterno", ignore = true)
+    @Mapping(target = "ano", ignore = true)
+    @Mapping(target = "statusPublicacaoOrigem", ignore = true)
     @Mapping(target = "eventoObras", ignore = true)
     Evento toEntity(EventoRequest request);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "origem", ignore = true)
+    @Mapping(target = "idExterno", ignore = true)
+    @Mapping(target = "ano", ignore = true)
+    @Mapping(target = "statusPublicacaoOrigem", ignore = true)
     @Mapping(target = "eventoObras", ignore = true)
     void updateEntityFromRequest(EventoRequest request, @MappingTarget Evento evento);
 

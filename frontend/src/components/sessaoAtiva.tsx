@@ -5,10 +5,14 @@ import { expiracaoAccessToken } from '../utils/perfilUsuario'
 
 export default function SessaoAtiva({ children }: { children: ReactNode }) {
   const { tokens } = useSyncExternalStore(authStore.subscribe, authStore.getSnapshot)
-  const [restaurando, setRestaurando] = useState(() => !authStore.getSnapshot().tokens)
+  const [restaurando, setRestaurando] = useState(() => {
+    const estado = authStore.getSnapshot()
+    return !estado.tokens && !estado.visitante
+  })
 
   useEffect(() => {
-    if (authStore.getSnapshot().tokens) return
+    const estado = authStore.getSnapshot()
+    if (estado.tokens || estado.visitante) return
     let ativo = true
     void renovarSessao().catch(() => null).finally(() => {
       if (ativo) setRestaurando(false)

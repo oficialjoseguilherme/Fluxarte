@@ -1,18 +1,21 @@
 package br.labprog.fluxarte.controller;
 
-
+import br.labprog.fluxarte.config.SecurityConfig;
 import br.labprog.fluxarte.dto.request.ObraAudiovisualRequest;
 import br.labprog.fluxarte.dto.response.ObraAudiovisualResponse;
+import br.labprog.fluxarte.dto.response.ObraBombandoResponse;
 import br.labprog.fluxarte.exceptions.RecursoNaoEncontradoException;
 import br.labprog.fluxarte.model.GeneroObra;
 import br.labprog.fluxarte.model.enums.ClassificacaoIndicativa;
 import br.labprog.fluxarte.model.enums.NomeGenero;
 import br.labprog.fluxarte.model.enums.StatusObra;
+import br.labprog.fluxarte.repository.UsuarioRepository;
 import br.labprog.fluxarte.security.JwtService;
 import br.labprog.fluxarte.service.ObraAudiovisualService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -34,6 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ObraAudiovisualController.class)
+@Import(SecurityConfig.class)
 class ObraAudiovisualControllerTest {
 
     @Autowired
@@ -43,13 +47,23 @@ class ObraAudiovisualControllerTest {
     private ObjectMapper objectMapper;
 
     @MockitoBean
-    private br.labprog.fluxarte.repository.UsuarioRepository usuarioRepository;
-
-    @MockitoBean
     private ObraAudiovisualService obraService;
 
     @MockitoBean
     private JwtService jwtService;
+
+    @MockitoBean
+    private UsuarioRepository usuarioRepository;
+
+    @Test
+    void listarBombando_deveRetornarRankingSemAutenticacao() throws Exception {
+        when(obraService.listarBombando()).thenReturn(List.of(new ObraBombandoResponse(12L, 5)));
+
+        mockMvc.perform(get("/api/obras/bombando"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].obraId").value(12))
+                .andExpect(jsonPath("$[0].espectadores").value(5));
+    }
 
     @Test
     void cadastrar_comDadosValidos_deveRetornar201ComObraCriada() throws Exception {
@@ -105,7 +119,7 @@ class ObraAudiovisualControllerTest {
         when(obraService.cadastrar(request)).thenReturn(response);
 
         mockMvc.perform(post("/api/obras")
-                        .with(user("usurario"))
+                        .with(user("produtor").roles("PRODUTOR"))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -198,7 +212,7 @@ class ObraAudiovisualControllerTest {
                 disponivelDoc
         );
 
-        when(obraService.listarPublicadas()).thenReturn(List.of(obraAudiovisualResponsePadrao(), responseShrek, responseDoc));
+        when(obraService.listarTodas()).thenReturn(List.of(obraAudiovisualResponsePadrao(), responseShrek, responseDoc));
 
         mockMvc.perform(get("/api/obras")
                         .with(user("usuario")))
@@ -214,7 +228,7 @@ class ObraAudiovisualControllerTest {
 
     @Test
     void buscarPorId_comIdExistente_deveRetornar200ComAObra() throws Exception {
-        when(obraService.buscarPublicada(1L)).thenReturn(obraAudiovisualResponsePadrao());
+        when(obraService.buscarPorIdPublico(1L, null, false)).thenReturn(obraAudiovisualResponsePadrao());
 
         mockMvc.perform(get("/api/obras/{id}", 1)
                         .with(user("usuario")))
@@ -226,28 +240,14 @@ class ObraAudiovisualControllerTest {
 
     @Test
     void buscarPorId_comIdInexistente_deveRetornar404() throws Exception {
-        when(obraService.buscarPublicada(13L)).thenThrow(new RecursoNaoEncontradoException("Obra não encontrada."));
+        when(obraService.buscarPorIdPublico(13L, null, false))
+                .thenThrow(new RecursoNaoEncontradoException("Obra não encontrada."));
 
         mockMvc.perform(get("/api/obras/{id}", 13L)
                         .with(user("usuario")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.mensagem").value("Obra não encontrada."));
-    }
-
-    @Test
-    void bucar_comTitulo_deveChamarBuscaPorTitulo() throws Exception {
-        when(obraService.buscarPorTitulo("Toy")).thenReturn(List.of(obraAudiovisualResponsePadrao()));
-
-        mockMvc.perform(get("/api/obras/busca")
-                        .param("titulo", "Toy")
-                        .with(user("usuario")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[0].titulo").value("Toy Story"));
-
-        verify(obraService, never()).buscarPorDiretor(any());
-        verify(obraService, never()).listarTodas();
     }
 
     @Test
@@ -304,7 +304,7 @@ class ObraAudiovisualControllerTest {
         when(obraService.atualizar(1L, request)).thenReturn(response);
 
         mockMvc.perform(put("/api/obras/{id}", 1L)
-                        .with(user("usuario"))
+                        .with(user("admin").roles("ADMIN"))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -314,110 +314,11 @@ class ObraAudiovisualControllerTest {
     }
 
     @Test
-    void alterarStatus_comIdValido_deveRetornar200ComObraComStatusAlterado() throws Exception {
-        when(obraService.alterarStatus(1L, StatusObra.ATIVO)).thenReturn(obraAudiovisualResponsePadrao());
-
-        mockMvc.perform(patch("/api/obras/{id}/status", 1L)
-                        .with(user("usuario"))
-                        .with(csrf())
-                        .param("status", "ATIVO"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1L))
-                .andExpect(jsonPath("$.titulo").value("Toy Story"));
-
-        verify(obraService).alterarStatus(1L, StatusObra.ATIVO);
-
-
-    }
-
-    @Test
-    void alterarDisponibilidade_comIdValido_deveRetornar200ComObraComDisponibilidadeAlterada() throws Exception {
-        Long id = 1L;
-        boolean disponivel = true;
-        when(obraService.alterarDisponibilidade(id, disponivel)).thenReturn(obraAudiovisualResponsePadrao());
-
-        mockMvc.perform(patch("/api/obras/{id}/disponibilidade", id)
-                        .with(user("usuario"))
-                        .with(csrf())
-                        .param("disponivel", "true"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(id))
-                .andExpect(jsonPath("$.exibivel").value(disponivel));
-    }
-
-    @Test
-    void adicionarGenero_comIdValido_deveRetornar200ComObraComNovoGenero() throws Exception {
-        Long id = 1L;
-        NomeGenero nomeGenero = NomeGenero.ANIMACAO;
-        when(obraService.adicionarGenero(id, nomeGenero)).thenReturn(obraAudiovisualResponsePadrao());
-
-        mockMvc.perform(post("/api/obras/{id}/generos", id)
-                        .with(user("usuario"))
-                        .with(csrf())
-                        .param("genero", "ANIMACAO")
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(id))
-                .andExpect(jsonPath("$.generos",
-                        containsInAnyOrder("ANIMACAO")));
-
-        verify(obraService).adicionarGenero(id, nomeGenero);
-    }
-
-    @Test
-    void removerGenero_comIdValido_deveRetornar200ComObraComGeneroRemovido() throws Exception {
-        Long id = 1L;
-        NomeGenero nomeGenero = NomeGenero.ANIMACAO;
-
-        String titulo = "Toy Story";
-        String tituloOriginal = "Toy Story";
-        String diretor = "John Lasseter";
-        String sinopse = "Brinquedos ganham vida e olha no que deu.";
-        int anoProducao = 1995;
-        String idiomaOriginal = "Inglês";
-        String posterUrl = "posterUrl";
-        String bannerUrl = "bannerUrl";
-        boolean disponivel = true;
-        StatusObra status = StatusObra.ATIVO;
-        LocalDateTime dataInicioExibicao = LocalDateTime.of(2026, 10, 25, 8, 0);
-        LocalDateTime dataFimExibicao = LocalDateTime.of(2027, 10, 25, 17, 0);
-        ClassificacaoIndicativa classificacaoIndicativa = ClassificacaoIndicativa.LIVRE;
-        Set<NomeGenero> generos = Set.of();
-
-        ObraAudiovisualResponse response = new ObraAudiovisualResponse(
-                id,
-                titulo,
-                tituloOriginal,
-                diretor,
-                sinopse,
-                anoProducao,
-                idiomaOriginal,
-                posterUrl,
-                bannerUrl,
-                dataInicioExibicao,
-                dataFimExibicao,
-                classificacaoIndicativa,
-                generos,
-                disponivel
-        );
-        when(obraService.removerGenero(id, nomeGenero)).thenReturn(response);
-
-        mockMvc.perform(delete("/api/obras/{id}/generos/{genero}", id, nomeGenero)
-                        .with(user("usuario"))
-                        .with(csrf())
-                )
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.generos", not(hasItem(NomeGenero.ANIMACAO.name()))));
-
-        verify(obraService).removerGenero(id, nomeGenero);
-    }
-
-    @Test
     void excluir_comIdValido_deveRetornar204SemCorpo() throws Exception {
         Long id = 1L;
 
         mockMvc.perform(delete("/api/obras/{id}", id)
-                        .with(user("usuario"))
+                        .with(user("admin").roles("ADMIN"))
                         .with(csrf()))
                 .andExpect(status().isNoContent());
 

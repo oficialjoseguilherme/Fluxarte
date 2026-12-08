@@ -1,6 +1,7 @@
 package br.labprog.fluxarte.model;
 
 import br.labprog.fluxarte.model.enums.ClassificacaoIndicativa;
+import br.labprog.fluxarte.model.enums.StatusAprovacao;
 import br.labprog.fluxarte.model.enums.StatusObra;
 import br.labprog.fluxarte.model.enums.UnidadeFederativa;
 import jakarta.persistence.*;
@@ -26,7 +27,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 @Builder
 @EqualsAndHashCode(of = "id")
 @ToString(exclude = {"generos", "midias", "eventoObras",
-        "progressos", "historicos", "recomendacoes"})
+        "progressos", "historicos", "recomendacoes", "produtor", "avaliadoPor"})
 public class ObraAudiovisual {
 
     private static final Pattern PADRAO_SIGLA_UF = Pattern.compile("(?i)(?:\\(|_)([A-Z]{2})(?:\\)|\\b)");
@@ -41,7 +42,7 @@ public class ObraAudiovisual {
     @Column(name = "titulo_original", length = 255)
     private String tituloOriginal;
 
-    @Column(length = 200)
+    @Column(length = 500)
     private String diretor;
 
     @Column(columnDefinition = "TEXT")
@@ -62,6 +63,14 @@ public class ObraAudiovisual {
     @Column(name = "detalhes_url", length = 500)
     private String detalhesUrl;
 
+    private String origem;
+
+    @Column(name = "id_externo")
+    private Long idExterno;
+
+    @Column(name = "duracao_segundos")
+    private Integer duracaoSegundos;
+
     @Column(nullable = false)
     private Boolean disponivel;
 
@@ -81,6 +90,25 @@ public class ObraAudiovisual {
 
     @Column(name = "estado_origem", length = 2)
     private String estadoOrigem;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "produtor_id")
+    private Usuario produtor;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status_aprovacao", nullable = false, length = 20)
+    @Builder.Default
+    private StatusAprovacao statusAprovacao = StatusAprovacao.APROVADO;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "avaliado_por_id")
+    private Usuario avaliadoPor;
+
+    @Column(name = "avaliado_em")
+    private LocalDateTime avaliadoEm;
+
+    @Column(name = "motivo_rejeicao", columnDefinition = "TEXT")
+    private String motivoRejeicao;
 
     @CreationTimestamp 
     @Column(name = "criado_em", nullable = false, updatable = false)
@@ -127,7 +155,9 @@ public class ObraAudiovisual {
         if (dataFimExibicao != null && momento.isAfter(dataFimExibicao)) {
             return false;
         }
-        return Boolean.TRUE.equals(disponivel) && status == StatusObra.ATIVO;
+        return Boolean.TRUE.equals(disponivel)
+                && status == StatusObra.ATIVO
+                && (statusAprovacao == null || statusAprovacao == StatusAprovacao.APROVADO);
     }
 
     @Transient

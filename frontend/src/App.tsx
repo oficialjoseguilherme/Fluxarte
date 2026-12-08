@@ -9,11 +9,10 @@ import PerfilPage from './pages/perfilpage'
 import CatalogoLayout from './components/catalogoLayout'
 import BuscaLayout from './components/buscaLayout'
 import BuscaPage from './pages/busca'
-import Placeholder from './pages/placeholderpage'
+import { BombandoPage, GenerosPage, LancamentoPage } from './pages/explorarCatalogo'
 import NovaObraPage from './pages/novaObraPage'
 import MeuUira from './pages/meuUira'
 import FavoritosProvider from './components/favoritosProvider'
-import { NAV_ITEMS } from './utils/navItens'
 
 export default function App() {
   return (
@@ -36,7 +35,10 @@ export default function App() {
           <Route path="/obras/nova" element={<NovaObraPage />} />
           <Route path="/perfil" element={<PerfilPage />} />
           <Route path="/meu-uira" element={<MeuUira />} />
-          {NAV_ITEMS.filter(item => item.path !== '/meu-uira').map(item => <Route key={item.path} path={item.path} element={<Placeholder title={item.label} />} />)}
+          <Route path="/bombando" element={<BombandoPage />} />
+          <Route path="/lancamento" element={<LancamentoPage />} />
+          <Route path="/generos" element={<GenerosPage />} />
+          <Route path="/em-breve" element={<Navigate to="/catalogo" replace />} />
           <Route path="/meu-uira/add/:id" element={<Navigate to="/meu-uira" replace />} />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />

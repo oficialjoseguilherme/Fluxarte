@@ -6,10 +6,9 @@ import br.labprog.fluxarte.dto.auth.RegistroRequest;
 import br.labprog.fluxarte.dto.auth.RenovarTokenRequest;
 import br.labprog.fluxarte.dto.auth.TokenResponse;
 import br.labprog.fluxarte.dto.auth.UsuarioResponse;
-import br.labprog.fluxarte.model.RefreshToken;
-import br.labprog.fluxarte.model.Usuario;
 import br.labprog.fluxarte.security.JwtService;
 import br.labprog.fluxarte.service.AuthService;
+import br.labprog.fluxarte.service.AuthService.SessaoAutenticada;
 import br.labprog.fluxarte.service.UsuarioService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
@@ -42,26 +41,18 @@ public class AuthController {
 
     @PostMapping("/registrar")
     public ResponseEntity<UsuarioResponse> registrar(@RequestBody RegistroRequest request) {
-        Usuario usuario = request.tipoUsuario() == null
-                ? usuarioService.cadastrar(request.nome(), request.email(), request.senha(), request.dataNascimento())
-                : usuarioService.cadastrar(request.nome(), request.email(), request.senha(),
-                        request.dataNascimento(), request.tipoUsuario());
-        return ResponseEntity.status(HttpStatus.CREATED).body(mapearParaResponse(usuario));
-    }
-
-    private UsuarioResponse mapearParaResponse(Usuario usuario) {
-        return new UsuarioResponse(
-                usuario.getId(), usuario.getNome(), usuario.getEmail(),
-                usuario.getNomeExibicao(), usuario.getTipoUsuario()
+        UsuarioResponse usuario = usuarioService.cadastrarAuth(
+                request.nome(), request.email(), request.senha(), request.dataNascimento(), request.tipoUsuario()
         );
+        return ResponseEntity.status(HttpStatus.CREATED).body(usuario);
     }
 
     @PostMapping("/login")
     public ResponseEntity<TokenResponse> login(
             @RequestBody LoginRequest request,
             @RequestHeader(name = SESSION_HEADER, defaultValue = "") String sessao) {
-        RefreshToken refreshToken = authService.login(request.email(), request.senha());
-        return responderComTokens(refreshToken, "cookie".equals(sessao));
+        SessaoAutenticada autenticada = authService.login(request.email(), request.senha());
+        return responderComTokens(autenticada, "cookie".equals(sessao));
     }
 
     @PostMapping("/renovar")
@@ -100,18 +91,18 @@ public class AuthController {
         return resposta.build();
     }
 
-    private ResponseEntity<TokenResponse> responderComTokens(RefreshToken refreshToken, boolean usarCookie) {
+    private ResponseEntity<TokenResponse> responderComTokens(SessaoAutenticada sessao, boolean usarCookie) {
         String accessToken = jwtService.gerarToken(
-                refreshToken.getUsuario().getId(),
-                refreshToken.getUsuario().getEmail(),
-                refreshToken.getUsuario().getTipoUsuario()
+                sessao.usuarioId(),
+                sessao.email(),
+                sessao.tipoUsuario()
         );
         var resposta = ResponseEntity.ok().cacheControl(CacheControl.noStore());
         if (usarCookie) {
-            Duration validade = Duration.between(LocalDateTime.now(), refreshToken.getExpiraEm());
-            resposta.header(HttpHeaders.SET_COOKIE, cookieRefresh(refreshToken.getToken(), validade).toString());
+            Duration validade = Duration.between(LocalDateTime.now(), sessao.expiraEm());
+            resposta.header(HttpHeaders.SET_COOKIE, cookieRefresh(sessao.refreshToken(), validade).toString());
         }
-        return resposta.body(new TokenResponse(accessToken, usarCookie ? null : refreshToken.getToken(), "Bearer"));
+        return resposta.body(new TokenResponse(accessToken, usarCookie ? null : sessao.refreshToken(), "Bearer"));
     }
 
     private ResponseCookie cookieRefresh(String token, Duration validade) {

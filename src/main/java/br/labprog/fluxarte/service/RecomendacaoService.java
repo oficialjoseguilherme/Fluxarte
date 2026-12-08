@@ -46,14 +46,22 @@ public class RecomendacaoService {
         }
 
         boolean temHistoricoReal = !assistidas.isEmpty();
-        Set<ObraAudiovisual> seedFavoritos = usuario.getFavoritos() != null ? usuario.getFavoritos() : Set.of();
-        Collection<ObraAudiovisual> baseHistoricoOuSeed = temHistoricoReal ? assistidas.values() : seedFavoritos;
+        Map<Long, ObraAudiovisual> seedInteresse = new LinkedHashMap<>();
+        if (usuario.getObrasInteresse() != null) {
+            for (ObraAudiovisual obra : usuario.getObrasInteresse()) {
+                seedInteresse.putIfAbsent(obra.getId(), obra);
+            }
+        }
+        if (usuario.getFavoritos() != null) {
+            for (ObraAudiovisual obra : usuario.getFavoritos()) {
+                seedInteresse.putIfAbsent(obra.getId(), obra);
+            }
+        }
+        Collection<ObraAudiovisual> baseHistoricoOuSeed = temHistoricoReal ? assistidas.values() : seedInteresse.values();
 
         Set<Long> idsIgnorar = new HashSet<>(assistidas.keySet());
         if (!temHistoricoReal) {
-            for (ObraAudiovisual fav : seedFavoritos) {
-                idsIgnorar.add(fav.getId());
-            }
+            idsIgnorar.addAll(seedInteresse.keySet());
         }
 
         List<ObraAudiovisual> candidatas = obraService.listarExibiveis().stream()
@@ -81,6 +89,11 @@ public class RecomendacaoService {
         return recomendacaoRepository.saveAll(resultado);
     }
 
+    @Transactional
+    public void invalidarRecomendacoes(UUID usuarioId) {
+        recomendacaoRepository.deleteByUsuarioId(usuarioId);
+    }
+
     @Transactional(readOnly = true)
     public List<Recomendacao> listarPorUsuario(UUID usuarioId) {
         LocalDateTime agora = LocalDateTime.now();
@@ -96,6 +109,20 @@ public class RecomendacaoService {
             return gerarParaUsuario(usuarioId);
         }
         return existentes;
+    }
+
+    @Transactional
+    public List<RecomendacaoResponse> obterOuGerarResponses(UUID usuarioId) {
+        return obterOuGerarRecomendacoes(usuarioId).stream()
+                .map(recomendacaoMapper::toResponse)
+                .toList();
+    }
+
+    @Transactional
+    public List<RecomendacaoResponse> gerarResponsesParaUsuario(UUID usuarioId) {
+        return gerarParaUsuario(usuarioId).stream()
+                .map(recomendacaoMapper::toResponse)
+                .toList();
     }
 
     @Transactional

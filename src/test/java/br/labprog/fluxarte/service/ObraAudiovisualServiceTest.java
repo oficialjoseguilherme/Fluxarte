@@ -5,7 +5,11 @@ import br.labprog.fluxarte.dto.response.ObraAudiovisualResponse;
 import br.labprog.fluxarte.model.ObraAudiovisual;
 import br.labprog.fluxarte.model.enums.ClassificacaoIndicativa;
 import br.labprog.fluxarte.model.enums.NomeGenero;
+import br.labprog.fluxarte.model.enums.StatusAprovacao;
 import br.labprog.fluxarte.model.enums.StatusObra;
+import br.labprog.fluxarte.model.enums.TipoMidia;
+import br.labprog.fluxarte.model.enums.TipoPlayer;
+import br.labprog.fluxarte.model.enums.TipoUsuario;
 import br.labprog.fluxarte.repository.GeneroObraRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import br.labprog.fluxarte.exceptions.RecursoNaoEncontradoException;
 import br.labprog.fluxarte.exceptions.RegraNegocioException;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Set;
 
@@ -22,6 +27,7 @@ class ObraAudiovisualServiceTest extends AbstractServiceTest {
 
     @Autowired ObraAudiovisualService service;
     @Autowired GeneroObraRepository generoRepository;
+    @Autowired AvaliacaoService avaliacaoService;
 
     @Test
     void deveCadastrarComTituloNormalizadoEValoresPadrao() {
@@ -162,10 +168,149 @@ class ObraAudiovisualServiceTest extends AbstractServiceTest {
     }
 
     @Test
+    void devePreencherMediaETotalDeAvaliacoesNaConsultaEListagem() {
+        ObraAudiovisual obra = salvarObra("Obra Avaliada");
+        var u1 = salvarUsuario("av1@fluxarte.com");
+        var u2 = salvarUsuario("av2@fluxarte.com");
+
+        avaliacaoService.avaliar(u1.getId(), obra.getId(), new BigDecimal("4.5"));
+        avaliacaoService.avaliar(u2.getId(), obra.getId(), new BigDecimal("3.5"));
+
+        ObraAudiovisualResponse detalhada = service.buscarPorId(obra.getId());
+        assertEquals(new BigDecimal("4.00"), detalhada.mediaAvaliacoes());
+        assertEquals(2L, detalhada.totalAvaliacoes());
+
+        ObraAudiovisualResponse daLista = service.listarTodas().stream()
+                .filter(o -> o.id().equals(obra.getId()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(new BigDecimal("4.00"), daLista.mediaAvaliacoes());
+        assertEquals(2L, daLista.totalAvaliacoes());
+    }
+
+    @Test
     void deveExcluirObra() {
         ObraAudiovisual obra = salvarObra("Excluir");
         service.excluir(obra.getId());
         obraRepository.flush();
         assertFalse(obraRepository.existsById(obra.getId()));
+    }
+
+    @Test
+    void deveCadastrarObraComLinkVideoEduplayNormalizadoEMidiaPrincipal() {
+        ObraAudiovisualRequest request = new ObraAudiovisualRequest(
+                "Obra EduPlay",
+                null,
+                "Diretor",
+                "Sinopse",
+                2025,
+                "pt-BR",
+                null,
+                null,
+                null,
+                true,
+                StatusObra.ATIVO,
+                null,
+                null,
+                ClassificacaoIndicativa.LIVRE,
+                null,
+                "ma",
+                600,
+                "https://eduplay.rnp.br/portal/video/12345"
+        );
+
+        ObraAudiovisualResponse salva = service.cadastrar(request);
+        ObraAudiovisual recarregada = service.buscarEntidadePorId(salva.id());
+
+        assertEquals("MA", recarregada.getEstadoOrigem());
+        assertEquals(600, recarregada.getDuracaoSegundos());
+        assertEquals(1, recarregada.getMidias().size());
+        assertEquals(TipoMidia.PRINCIPAL, recarregada.getMidias().get(0).getTipoMidia());
+        assertEquals(TipoPlayer.EMBED, recarregada.getMidias().get(0).getPlayerType());
+        assertEquals("https://eduplay.rnp.br/app/video/embed/12345", recarregada.getMidias().get(0).getEduplayEmbedUrl());
+        assertEquals(600, recarregada.getMidias().get(0).getDuracaoSegundos());
+    }
+
+    @Test
+    void deveRejeitarLinkVideoDeOutroDominioOuFormatoInvalido() {
+        ObraAudiovisualRequest dominioInvalido = new ObraAudiovisualRequest(
+                "Obra Invalida", null, null, null, 2025, "pt-BR",
+                null, null, null, true, StatusObra.ATIVO, null, null,
+                ClassificacaoIndicativa.LIVRE, null, "MA", 300,
+                "https://youtube.com/watch?v=12345"
+        );
+        assertThrows(RegraNegocioException.class, () -> service.cadastrar(dominioInvalido));
+
+        ObraAudiovisualRequest caminhoInvalido = new ObraAudiovisualRequest(
+                "Obra Caminho Invalido", null, null, null, 2025, "pt-BR",
+                null, null, null, true, StatusObra.ATIVO, null, null,
+                ClassificacaoIndicativa.LIVRE, null, "MA", 300,
+                "https://eduplay.rnp.br/outro/caminho"
+        );
+        assertThrows(RegraNegocioException.class, () -> service.cadastrar(caminhoInvalido));
+    }
+
+    @Test
+    void deveCadastrarObraComMultiplosLinksEduplayNormalizados() {
+        ObraAudiovisualRequest request = new ObraAudiovisualRequest(
+                "Obra Multi Midia",
+                null,
+                "Diretor",
+                "Sinopse",
+                2025,
+                "pt-BR",
+                null,
+                null,
+                null,
+                true,
+                StatusObra.ATIVO,
+                null,
+                null,
+                ClassificacaoIndicativa.LIVRE,
+                null,
+                "MA",
+                720,
+                "https://eduplay.rnp.br/portal/video/11111",
+                "https://eduplay.rnp.br/app/video/22222",
+                "https://eduplay.rnp.br/app/video/embed/33333"
+        );
+
+        ObraAudiovisualResponse salva = service.cadastrar(request);
+        ObraAudiovisual recarregada = service.buscarEntidadePorId(salva.id());
+
+        assertEquals(3, recarregada.getMidias().size());
+        assertEquals(TipoMidia.PRINCIPAL, recarregada.getMidias().get(0).getTipoMidia());
+        assertEquals("https://eduplay.rnp.br/app/video/embed/11111", recarregada.getMidias().get(0).getEduplayEmbedUrl());
+        assertEquals(720, recarregada.getMidias().get(0).getDuracaoSegundos());
+        assertEquals(TipoMidia.TRAILER, recarregada.getMidias().get(1).getTipoMidia());
+        assertEquals("https://eduplay.rnp.br/app/video/embed/22222", recarregada.getMidias().get(1).getEduplayEmbedUrl());
+        assertNull(recarregada.getMidias().get(1).getDuracaoSegundos());
+        assertEquals(TipoMidia.VIDEO_DIRETOR, recarregada.getMidias().get(2).getTipoMidia());
+        assertEquals("https://eduplay.rnp.br/app/video/embed/33333", recarregada.getMidias().get(2).getEduplayEmbedUrl());
+    }
+
+    @Test
+    void deveOcultarObraPendenteParaAnonimoEPermitirParaProdutorDonoOuAdmin() {
+        var produtor = salvarUsuario("produtor-visib@fluxarte.com");
+        produtor.setTipoUsuario(TipoUsuario.PRODUTOR);
+        usuarioRepository.saveAndFlush(produtor);
+
+        ObraAudiovisualRequest request = new ObraAudiovisualRequest(
+                "Obra Pendente", null, "Diretor", "Sinopse", 2025, "pt-BR",
+                null, null, null, true, StatusObra.ATIVO, null, null,
+                ClassificacaoIndicativa.LIVRE, null, "MA", 300, null
+        );
+        ObraAudiovisualResponse salva = service.cadastrar(request, produtor.getId());
+        assertEquals(StatusAprovacao.PENDENTE, salva.statusAprovacao());
+
+        assertThrows(RecursoNaoEncontradoException.class,
+                () -> service.buscarPorIdPublico(salva.id(), null, false));
+
+        var outroUsuario = salvarUsuario("espectador-visib@fluxarte.com");
+        assertThrows(RecursoNaoEncontradoException.class,
+                () -> service.buscarPorIdPublico(salva.id(), outroUsuario.getId(), false));
+
+        assertEquals(salva.id(), service.buscarPorIdPublico(salva.id(), produtor.getId(), false).id());
+        assertEquals(salva.id(), service.buscarPorIdPublico(salva.id(), null, true).id());
     }
 }

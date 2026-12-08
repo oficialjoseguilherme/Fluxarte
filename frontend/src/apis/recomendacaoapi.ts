@@ -1,35 +1,29 @@
 import type { RecomendacaoHomeResponse } from '../types/catalog'
+import { fetchAutenticado } from './httpClient'
 
 export async function buscarRecomendacoesHome(accessToken: string): Promise<RecomendacaoHomeResponse | null> {
-  const response = await fetch('/api/recomendacoes/home', {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  })
+  const response = await fetchAutenticado('/api/recomendacoes/home', {}, { accessToken })
   if (!response.ok) return null
   return response.json().catch(() => null)
 }
 
 export async function atualizarGenerosPreferidos(accessToken: string, generos: string[]): Promise<string[]> {
-  const response = await fetch('/api/usuarios/me/generos-preferidos', {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
+  const response = await fetchAutenticado(
+    '/api/usuarios/me/generos-preferidos',
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ generos }),
     },
-    body: JSON.stringify({ generos }),
-  })
+    { accessToken },
+  )
   if (!response.ok) throw new Error('Não foi possível atualizar as preferências.')
   const data = await response.json().catch(() => null)
   return data?.generos ?? []
 }
 
 export async function listarGenerosPreferidos(accessToken: string): Promise<string[]> {
-  const response = await fetch('/api/usuarios/me/generos-preferidos', {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  })
+  const response = await fetchAutenticado('/api/usuarios/me/generos-preferidos', {}, { accessToken })
   if (!response.ok) return []
   const data = await response.json().catch(() => null)
   return data?.generos ?? []
@@ -45,34 +39,22 @@ export interface EstadoItem {
   nome: string
 }
 
-export async function listarGenerosDisponiveis(accessToken: string): Promise<GeneroItem[]> {
-  const response = await fetch('/api/generos', {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  })
+export async function listarGenerosDisponiveis(accessToken?: string, signal?: AbortSignal): Promise<GeneroItem[]> {
+  const response = await fetchAutenticado('/api/generos', { signal }, { opcional: true, accessToken })
   if (!response.ok) return []
   const data = await response.json().catch(() => null)
   return Array.isArray(data) ? (data as GeneroItem[]) : []
 }
 
 export async function listarEstadosDisponiveis(accessToken: string): Promise<EstadoItem[]> {
-  const response = await fetch('/api/estados', {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  })
+  const response = await fetchAutenticado('/api/estados', {}, { accessToken })
   if (!response.ok) return []
   const data = await response.json().catch(() => null)
   return Array.isArray(data) ? (data as EstadoItem[]) : []
 }
 
 export async function buscarEstadoUsuario(accessToken: string): Promise<string | null> {
-  const response = await fetch('/api/usuarios/me', {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  })
+  const response = await fetchAutenticado('/api/usuarios/me', {}, { accessToken })
   if (!response.ok) return null
   const data = await response.json().catch(() => null)
   return typeof data?.estado === 'string' && data.estado.trim() ? data.estado.trim().toUpperCase() : null
@@ -84,14 +66,15 @@ export async function concluirOnboarding(
 ): Promise<void> {
   let response: Response
   try {
-    response = await fetch('/api/usuarios/me/onboarding', {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${accessToken}`,
+    response = await fetchAutenticado(
+      '/api/usuarios/me/onboarding',
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(preferencias),
       },
-      body: JSON.stringify(preferencias),
-    })
+      { accessToken },
+    )
   } catch {
     throw new Error('Não foi possível conectar para salvar suas preferências. Tente novamente.')
   }
@@ -108,24 +91,21 @@ export async function concluirOnboarding(
 }
 
 export async function listarObrasInteresse(accessToken: string): Promise<number[]> {
-  const response = await fetch('/api/usuarios/me/obras-interesse', {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  })
+  const response = await fetchAutenticado('/api/usuarios/me/obras-interesse', {}, { accessToken })
   if (!response.ok) return []
   const data = await response.json().catch(() => null)
   return data?.obraIds ?? []
 }
 
 export async function atualizarEstadoUsuario(accessToken: string, estado: string): Promise<void> {
-  const response = await fetch('/api/usuarios/me', {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
+  const response = await fetchAutenticado(
+    '/api/usuarios/me',
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ estado }),
     },
-    body: JSON.stringify({ estado }),
-  })
+    { accessToken },
+  )
   if (!response.ok) throw new Error('Não foi possível salvar o estado.')
 }

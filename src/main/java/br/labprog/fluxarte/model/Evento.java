@@ -23,6 +23,16 @@ public class Evento {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    private String origem;
+
+    @Column(name = "id_externo")
+    private Long idExterno;
+
+    private Integer ano;
+
+    @Column(name = "status_publicacao_origem")
+    private String statusPublicacaoOrigem;
+
     /** Ex.: Festival Guarnice. */
     @Column(nullable = false, length = 200)
     private String nome;

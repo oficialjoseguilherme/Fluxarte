@@ -1,34 +1,67 @@
 package br.labprog.fluxarte.service;
 
 import br.labprog.fluxarte.dto.request.ObraAudiovisualRequest;
+import br.labprog.fluxarte.dto.response.CinematecaResponse;
 import br.labprog.fluxarte.dto.response.ObraAudiovisualResponse;
+import br.labprog.fluxarte.dto.response.ObraBombandoResponse;
+import br.labprog.fluxarte.exceptions.RecursoNaoEncontradoException;
+import br.labprog.fluxarte.exceptions.RegraNegocioException;
 import br.labprog.fluxarte.mapper.ObraAudiovisualMapper;
 import br.labprog.fluxarte.model.GeneroObra;
+import br.labprog.fluxarte.model.MidiaStreaming;
 import br.labprog.fluxarte.model.ObraAudiovisual;
+import br.labprog.fluxarte.model.ProgramacaoCinemateca;
+import br.labprog.fluxarte.model.Usuario;
 import br.labprog.fluxarte.model.enums.NomeGenero;
+import br.labprog.fluxarte.model.enums.StatusAprovacao;
 import br.labprog.fluxarte.model.enums.StatusObra;
+import br.labprog.fluxarte.model.enums.TipoMidia;
+import br.labprog.fluxarte.model.enums.TipoPlayer;
+import br.labprog.fluxarte.model.enums.TipoUsuario;
+import br.labprog.fluxarte.repository.DadosCinematecaRepository;
 import br.labprog.fluxarte.repository.GeneroObraRepository;
+import br.labprog.fluxarte.repository.HistoricoVisualizacaoRepository;
 import br.labprog.fluxarte.repository.ObraAudiovisualRepository;
+import br.labprog.fluxarte.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import br.labprog.fluxarte.exceptions.RecursoNaoEncontradoException;
-import br.labprog.fluxarte.exceptions.RegraNegocioException;
-
+import java.net.URI;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
 public class ObraAudiovisualService {
 
+    private static final Pattern PADRAO_CAMINHO_EDUPLAY = Pattern.compile(
+            "^/(?:portal|app)/video/(?:embed/)?([A-Za-z0-9_-]+)/?$");
+
     private final ObraAudiovisualRepository obraRepository;
+    private final HistoricoVisualizacaoRepository historicoRepository;
     private final GeneroObraRepository generoRepository;
     private final ObraAudiovisualMapper obraMapper;
+    private final DadosCinematecaRepository cinematecaRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final AvaliacaoService avaliacaoService;
 
     @Transactional
     public ObraAudiovisualResponse cadastrar(ObraAudiovisualRequest request) {
+        return cadastrar(request, null);
+    }
+
+    @Transactional
+    public ObraAudiovisualResponse cadastrar(ObraAudiovisualRequest request, UUID autorId) {
         if (request == null) {
             throw new RegraNegocioException("Dados da obra sao obrigatorios");
         }
@@ -38,8 +71,75 @@ public class ObraAudiovisualService {
         obra.setCriadoEm(agora);
         obra.setAtualizadoEm(agora);
 
+        if (autorId != null) {
+            Usuario autor = usuarioRepository.findById(autorId)
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Usuario nao encontrado"));
+            if (autor.getTipoUsuario() == TipoUsuario.PRODUTOR) {
+                obra.setProdutor(autor);
+                obra.setStatusAprovacao(StatusAprovacao.PENDENTE);
+                obra.setDisponivel(false);
+            } else {
+                obra.setStatusAprovacao(StatusAprovacao.APROVADO);
+                obra.setAvaliadoPor(autor);
+                obra.setAvaliadoEm(agora);
+            }
+        } else {
+            obra.setStatusAprovacao(StatusAprovacao.APROVADO);
+        }
+
+        adicionarMidiaEduplay(obra, request.linkVideoEduplay(), TipoMidia.PRINCIPAL, request.duracaoSegundos(), agora);
+        adicionarMidiaEduplay(obra, request.linkVideoTrailer(), TipoMidia.TRAILER, null, agora);
+        adicionarMidiaEduplay(obra, request.linkVideoDirecao(), TipoMidia.VIDEO_DIRETOR, null, agora);
+
         ObraAudiovisual salva = obraRepository.save(obra);
-        return obraMapper.toResponse(salva);
+        return enriquecerComAvaliacoes(salva);
+    }
+
+    private void adicionarMidiaEduplay(
+            ObraAudiovisual obra,
+            String link,
+            TipoMidia tipoMidia,
+            Integer duracaoSegundos,
+            LocalDateTime agora) {
+        if (link == null) {
+            return;
+        }
+        String embedUrl = normalizarLinkEduplay(link);
+        if (obra.getMidias() == null) {
+            obra.setMidias(new ArrayList<>());
+        }
+        obra.getMidias().add(MidiaStreaming.builder()
+                .obra(obra)
+                .tipoMidia(tipoMidia)
+                .playerType(TipoPlayer.EMBED)
+                .eduplayEmbedUrl(embedUrl)
+                .duracaoSegundos(duracaoSegundos)
+                .atualizadoEm(agora)
+                .build());
+    }
+
+    private String normalizarLinkEduplay(String link) {
+        URI uri;
+        try {
+            uri = URI.create(link.trim());
+        } catch (IllegalArgumentException e) {
+            throw new RegraNegocioException("Link do vídeo EduPlay inválido");
+        }
+        String scheme = uri.getScheme();
+        String host = uri.getHost();
+        if (scheme == null || (!scheme.equalsIgnoreCase("https") && !scheme.equalsIgnoreCase("http"))
+                || host == null || !host.equalsIgnoreCase("eduplay.rnp.br")) {
+            throw new RegraNegocioException("O link do vídeo deve pertencer ao domínio eduplay.rnp.br");
+        }
+        String path = uri.getPath();
+        if (path == null) {
+            throw new RegraNegocioException("Caminho do vídeo EduPlay inválido");
+        }
+        Matcher matcher = PADRAO_CAMINHO_EDUPLAY.matcher(path);
+        if (!matcher.matches()) {
+            throw new RegraNegocioException("Formato de URL do EduPlay inválido");
+        }
+        return "https://eduplay.rnp.br/app/video/embed/" + matcher.group(1);
     }
 
     @Transactional
@@ -53,12 +153,61 @@ public class ObraAudiovisualService {
         obra.setAtualizadoEm(LocalDateTime.now());
 
         ObraAudiovisual salva = obraRepository.save(obra);
-        return obraMapper.toResponse(salva);
+        return enriquecerComAvaliacoes(salva);
+    }
+
+    @Transactional(readOnly = true)
+    public ObraAudiovisualResponse buscarPorIdPublico(Long id, UUID solicitanteId, boolean isAdmin) {
+        ObraAudiovisual obra = buscarEntidadePorId(id);
+        if (obra.getStatusAprovacao() != StatusAprovacao.APROVADO) {
+            boolean ehProdutorDono = solicitanteId != null
+                    && obra.getProdutor() != null
+                    && solicitanteId.equals(obra.getProdutor().getId());
+            if (!isAdmin && !ehProdutorDono) {
+                throw new RecursoNaoEncontradoException("Obra audiovisual nao encontrada com ID: " + id);
+            }
+        }
+        return montarDetalheObra(obra);
     }
 
     @Transactional(readOnly = true)
     public ObraAudiovisualResponse buscarPorId(Long id) {
-        return obraMapper.toResponse(buscarEntidadePorId(id));
+        return montarDetalheObra(buscarEntidadePorId(id));
+    }
+
+    private ObraAudiovisualResponse montarDetalheObra(ObraAudiovisual obra) {
+        ObraAudiovisualResponse resumo = enriquecerComAvaliacoes(obra);
+        return cinematecaRepository.findById(obra.getId()).map(dados -> {
+            LocalDateTime agora = LocalDateTime.now(ZoneId.of("America/Sao_Paulo"));
+            var programacao = dados.getProgramacao().stream()
+                    .filter(item -> "PUBLICO".equals(item.getStatusPublicacaoOrigem())
+                            && "PUBLICO".equals(item.getEvento().getStatusPublicacaoOrigem()))
+                    .sorted(Comparator.comparing(ProgramacaoCinemateca::getTipo)
+                            .thenComparing(ProgramacaoCinemateca::getPosicao, Comparator.nullsLast(Integer::compareTo))
+                            .thenComparing(ProgramacaoCinemateca::getIdExterno))
+                    .map(item -> programacaoPublica(item, agora)).toList();
+            var videos = obra.getMidias().stream()
+                    .filter(midia -> midia.getPlayerExternoUrl() != null)
+                    .map(midia -> new CinematecaResponse.Video(midia.getTipoMidia().name(), midia.getPlayerExternoUrl()))
+                    .distinct().toList();
+            return resumo.comCinemateca(new CinematecaResponse(obra.getIdExterno(), obra.getOrigem(),
+                    dados.getUf(), obra.getDuracaoSegundos(), dados.getStatusPublicacaoOrigem(),
+                    dados.getExibirEmCinemateca(), dados.getPosicao(), dados.getImagemFile(),
+                    dados.getTags(), dados.getRotulos(), dados.getFichaTecnica(), dados.getLinkVotacao(),
+                    dados.getInicioVotacao(), dados.getFimVotacao(), programacao, videos));
+        }).orElse(resumo);
+    }
+
+    private CinematecaResponse.Programacao programacaoPublica(ProgramacaoCinemateca item, LocalDateTime agora) {
+        var evento = item.getEvento();
+        Boolean dentroHorario = "SESSAO".equals(item.getTipo())
+                ? item.getInicio() != null && item.getFim() != null
+                    && !agora.isBefore(item.getInicio()) && !agora.isAfter(item.getFim())
+                : null;
+        return new CinematecaResponse.Programacao(item.getIdExterno(), item.getTipo(), item.getTitulo(),
+                item.getStatusPublicacaoOrigem(), evento.getIdExterno(), evento.getNome(), evento.getAno(),
+                evento.getStatusPublicacaoOrigem(), item.getCompetitiva(), item.getParalela(), item.getPosicao(),
+                item.getDescricao(), item.getTags(), item.getInicio(), item.getFim(), dentroHorario);
     }
 
     @Transactional(readOnly = true)
@@ -69,25 +218,30 @@ public class ObraAudiovisualService {
 
     @Transactional(readOnly = true)
     public List<ObraAudiovisualResponse> listarTodas() {
-        return obraRepository.findAll().stream()
-                .map(obraMapper::toResponse)
-                .toList();
+        return enriquecerComAvaliacoes(obraRepository.findByStatusAprovacao(StatusAprovacao.APROVADO));
+    }
+
+    @Transactional(readOnly = true)
+    public List<ObraBombandoResponse> listarBombando() {
+        LocalDateTime agora = LocalDateTime.now();
+        return historicoRepository.listarBombando(agora.minusDays(30), agora, PageRequest.of(0, 20));
+    }
+
+    @Transactional(readOnly = true)
+    public List<ObraAudiovisualResponse> listarDisponiveis() {
+        return enriquecerComAvaliacoes(obraRepository.findExibiveis(LocalDateTime.now(), StatusObra.ATIVO));
     }
 
     @Transactional(readOnly = true)
     public List<ObraAudiovisualResponse> buscarPorTitulo(String titulo) {
-        return obraRepository.findByTituloContainingIgnoreCase(titulo).stream()
-                .filter(obra -> obra.getStatus() == StatusObra.ATIVO)
-                .map(obraMapper::toResponse)
-                .toList();
+        return enriquecerComAvaliacoes(
+                obraRepository.findByTituloContainingIgnoreCaseAndStatusAprovacao(titulo, StatusAprovacao.APROVADO));
     }
 
     @Transactional(readOnly = true)
     public List<ObraAudiovisualResponse> buscarPorDiretor(String diretor) {
-        return obraRepository.findByDiretorContainingIgnoreCase(diretor).stream()
-                .filter(obra -> obra.getStatus() == StatusObra.ATIVO)
-                .map(obraMapper::toResponse)
-                .toList();
+        return enriquecerComAvaliacoes(
+                obraRepository.findByDiretorContainingIgnoreCaseAndStatusAprovacao(diretor, StatusAprovacao.APROVADO));
     }
 
     @Transactional(readOnly = true)
@@ -128,7 +282,7 @@ public class ObraAudiovisualService {
         obra.setStatus(novoStatus);
         obra.setAtualizadoEm(LocalDateTime.now());
 
-        return obraMapper.toResponse(obraRepository.save(obra));
+        return enriquecerComAvaliacoes(obraRepository.save(obra));
     }
 
     @Transactional
@@ -137,7 +291,7 @@ public class ObraAudiovisualService {
         obra.setDisponivel(disponivel);
         obra.setAtualizadoEm(LocalDateTime.now());
 
-        return obraMapper.toResponse(obraRepository.save(obra));
+        return enriquecerComAvaliacoes(obraRepository.save(obra));
     }
 
     @Transactional
@@ -151,7 +305,7 @@ public class ObraAudiovisualService {
         obra.getGeneros().add(genero);
         obra.setAtualizadoEm(LocalDateTime.now());
 
-        return obraMapper.toResponse(obraRepository.save(obra));
+        return enriquecerComAvaliacoes(obraRepository.save(obra));
     }
 
     private GeneroObra buscarOuCriarGenero(NomeGenero nome) {
@@ -169,7 +323,7 @@ public class ObraAudiovisualService {
         obra.getGeneros().removeIf(genero -> genero.getNome() == nome);
         obra.setAtualizadoEm(LocalDateTime.now());
 
-        return obraMapper.toResponse(obraRepository.save(obra));
+        return enriquecerComAvaliacoes(obraRepository.save(obra));
     }
 
     @Transactional
@@ -178,5 +332,38 @@ public class ObraAudiovisualService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Obra não encontrada."));
         obraRepository.excluirVinculosDeFavoritos(id);
         obraRepository.delete(obra);
+    }
+
+    public List<ObraAudiovisualResponse> enriquecerComAvaliacoes(List<ObraAudiovisual> obras) {
+        if (obras.isEmpty()) {
+            return List.of();
+        }
+        List<Long> ids = obras.stream()
+                .map(ObraAudiovisual::getId)
+                .filter(Objects::nonNull)
+                .toList();
+        Map<Long, AvaliacaoService.ResumoMediaObra> resumos = ids.isEmpty()
+                ? Map.of()
+                : avaliacaoService.obterResumosEmLote(ids);
+        return obras.stream()
+                .map(obra -> aplicarResumoAvaliacao(obraMapper.toResponse(obra), resumos.get(obra.getId())))
+                .toList();
+    }
+
+    public ObraAudiovisualResponse enriquecerComAvaliacoes(ObraAudiovisual obra) {
+        ObraAudiovisualResponse response = obraMapper.toResponse(obra);
+        if (obra.getId() == null) {
+            return response.comAvaliacoes(null, 0L);
+        }
+        Map<Long, AvaliacaoService.ResumoMediaObra> resumos = avaliacaoService.obterResumosEmLote(List.of(obra.getId()));
+        return aplicarResumoAvaliacao(response, resumos.get(obra.getId()));
+    }
+
+    private ObraAudiovisualResponse aplicarResumoAvaliacao(ObraAudiovisualResponse response,
+                                                           AvaliacaoService.ResumoMediaObra resumo) {
+        if (resumo == null) {
+            return response.comAvaliacoes(null, 0L);
+        }
+        return response.comAvaliacoes(resumo.media(), resumo.total());
     }
 }

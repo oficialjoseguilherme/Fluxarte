@@ -8,6 +8,7 @@ import br.labprog.fluxarte.model.HistoricoVisualizacao;
 import br.labprog.fluxarte.model.MidiaStreaming;
 import br.labprog.fluxarte.model.Usuario;
 import br.labprog.fluxarte.repository.HistoricoVisualizacaoRepository;
+import br.labprog.fluxarte.repository.RecomendacaoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,7 @@ public class HistoricoVisualizacaoService {
     private final UsuarioService usuarioService;
     private final MidiaStreamingService midiaService;
     private final HistoricoVisualizacaoMapper historicoMapper;
+    private final RecomendacaoRepository recomendacaoRepository;
 
     @Transactional
     public HistoricoVisualizacaoResponse registrar(UUID usuarioId, HistoricoVisualizacaoRequest request) {
@@ -39,7 +41,9 @@ public class HistoricoVisualizacaoService {
         historico.setMidia(midia);
         historico.setDataVisualizacao(LocalDateTime.now());
 
-        return historicoMapper.toResponse(historicoRepository.save(historico));
+        HistoricoVisualizacao salvo = historicoRepository.save(historico);
+        recomendacaoRepository.deleteByUsuarioId(usuarioId);
+        return historicoMapper.toResponse(salvo);
     }
 
     @Transactional(readOnly = true)

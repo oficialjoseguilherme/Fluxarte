@@ -276,45 +276,6 @@ class MidiaStreamingControllerTest {
     // ======================================================================
     // GET /api/midias/{id}  (buscarPorId)
     // ======================================================================
-
-    @Test
-    void buscarPorId_comIdExistente_deveRetornar200ComMidia() throws Exception {
-        when(midiaService.buscarPorId(1L)).thenReturn(midiaResponse(1L, OBRA_ID, TIPO_MIDIA));
-
-        mockMvc.perform(get(URL + "/{id}", 1L)
-                        .with(usuario()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.obraId").value(10))
-                .andExpect(jsonPath("$.tipoMidia").value(TIPO_MIDIA.name()))
-                .andExpect(jsonPath("$.duracaoSegundos").value(DURACAO_SEGUNDOS));
-
-        verify(midiaService).buscarPorId(1L);
-        verifyNoMoreInteractions(midiaService);
-    }
-
-    @Test
-    void buscarPorId_comIdInexistente_deveRetornar404() throws Exception {
-        when(midiaService.buscarPorId(99L))
-                .thenThrow(new RecursoNaoEncontradoException("Mídia não encontrada."));
-
-        mockMvc.perform(get(URL + "/{id}", 99L)
-                        .with(usuario()))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.mensagem").value("Mídia não encontrada."));
-    }
-
-    @Test
-    void buscarPorId_comIdNaoNumerico_deveRetornar400() throws Exception {
-        mockMvc.perform(get(URL + "/{id}", "abc")
-                        .with(usuario()))
-                .andExpect(status().isBadRequest());
-
-        verifyNoInteractions(midiaService);
-    }
-
-    // ======================================================================
     // GET /api/midias/obra/{obraId}  (listarPorObra)
     // Dois caminhos:
     //   1) tipo informado -> listarPorObraETipo

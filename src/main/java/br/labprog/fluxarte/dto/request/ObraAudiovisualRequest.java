@@ -3,6 +3,7 @@ package br.labprog.fluxarte.dto.request;
 import br.labprog.fluxarte.model.enums.ClassificacaoIndicativa;
 import br.labprog.fluxarte.model.enums.NomeGenero;
 import br.labprog.fluxarte.model.enums.StatusObra;
+import br.labprog.fluxarte.validation.UfValida;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -18,7 +19,7 @@ public record ObraAudiovisualRequest(
 
         @Size(max = 225, message = "O título original não pode exceder 225 caracteres") String tituloOriginal,
 
-        @Size(max = 200, message = "O nome do diretor não pode exceder 200 caracteres") String diretor,
+        @Size(max = 500, message = "O nome do diretor não pode exceder 500 caracteres") String diretor,
 
         String sinopse,
 
@@ -39,7 +40,17 @@ public record ObraAudiovisualRequest(
 
         @NotNull(message = "A classificação indicativa é obrigatória") ClassificacaoIndicativa classificacaoIndicativa,
 
-        Set<NomeGenero> generos) {
+        Set<NomeGenero> generos,
+
+        @UfValida String estadoOrigem,
+
+        @Min(value = 1, message = "A duração deve ser maior que zero") Integer duracaoSegundos,
+
+        String linkVideoEduplay,
+
+        String linkVideoTrailer,
+
+        String linkVideoDirecao) {
 
     public ObraAudiovisualRequest(
             String titulo,
@@ -58,7 +69,76 @@ public record ObraAudiovisualRequest(
             Set<NomeGenero> generos) {
         this(titulo, tituloOriginal, diretor, sinopse, anoProducao, idiomaOriginal,
                 posterUrl, bannerUrl, null, disponivel, status, dataInicioExibicao,
-                dataFimExibicao, classificacaoIndicativa, generos);
+                dataFimExibicao, classificacaoIndicativa, generos, null, null, null, null, null);
+    }
+
+    public ObraAudiovisualRequest(
+            String titulo,
+            String tituloOriginal,
+            String diretor,
+            String sinopse,
+            Integer anoProducao,
+            String idiomaOriginal,
+            String posterUrl,
+            String bannerUrl,
+            String detalhesUrl,
+            Boolean disponivel,
+            StatusObra status,
+            LocalDateTime dataInicioExibicao,
+            LocalDateTime dataFimExibicao,
+            ClassificacaoIndicativa classificacaoIndicativa,
+            Set<NomeGenero> generos) {
+        this(titulo, tituloOriginal, diretor, sinopse, anoProducao, idiomaOriginal,
+                posterUrl, bannerUrl, detalhesUrl, disponivel, status, dataInicioExibicao,
+                dataFimExibicao, classificacaoIndicativa, generos, null, null, null, null, null);
+    }
+
+    public ObraAudiovisualRequest(
+            String titulo,
+            String tituloOriginal,
+            String diretor,
+            String sinopse,
+            Integer anoProducao,
+            String idiomaOriginal,
+            String posterUrl,
+            String bannerUrl,
+            String detalhesUrl,
+            Boolean disponivel,
+            StatusObra status,
+            LocalDateTime dataInicioExibicao,
+            LocalDateTime dataFimExibicao,
+            ClassificacaoIndicativa classificacaoIndicativa,
+            Set<NomeGenero> generos,
+            String estadoOrigem,
+            Integer duracaoSegundos) {
+        this(titulo, tituloOriginal, diretor, sinopse, anoProducao, idiomaOriginal,
+                posterUrl, bannerUrl, detalhesUrl, disponivel, status, dataInicioExibicao,
+                dataFimExibicao, classificacaoIndicativa, generos, estadoOrigem, duracaoSegundos, null, null, null);
+    }
+
+    public ObraAudiovisualRequest(
+            String titulo,
+            String tituloOriginal,
+            String diretor,
+            String sinopse,
+            Integer anoProducao,
+            String idiomaOriginal,
+            String posterUrl,
+            String bannerUrl,
+            String detalhesUrl,
+            Boolean disponivel,
+            StatusObra status,
+            LocalDateTime dataInicioExibicao,
+            LocalDateTime dataFimExibicao,
+            ClassificacaoIndicativa classificacaoIndicativa,
+            Set<NomeGenero> generos,
+            String estadoOrigem,
+            Integer duracaoSegundos,
+            String linkVideoEduplay) {
+        this(titulo, tituloOriginal, diretor, sinopse, anoProducao, idiomaOriginal,
+                posterUrl, bannerUrl, detalhesUrl, disponivel, status, dataInicioExibicao,
+                dataFimExibicao, classificacaoIndicativa, generos, estadoOrigem, duracaoSegundos,
+                linkVideoEduplay, null, null);
     }
 
     public ObraAudiovisualRequest {
@@ -66,6 +146,22 @@ public record ObraAudiovisualRequest(
             titulo = titulo.trim();
         if (diretor != null)
             diretor = diretor.trim();
+        if (estadoOrigem != null) {
+            String ufLimpa = estadoOrigem.trim();
+            estadoOrigem = ufLimpa.isEmpty() ? null : ufLimpa.toUpperCase();
+        }
+        if (linkVideoEduplay != null) {
+            String linkLimpo = linkVideoEduplay.trim();
+            linkVideoEduplay = linkLimpo.isEmpty() ? null : linkLimpo;
+        }
+        if (linkVideoTrailer != null) {
+            String trailerLimpo = linkVideoTrailer.trim();
+            linkVideoTrailer = trailerLimpo.isEmpty() ? null : trailerLimpo;
+        }
+        if (linkVideoDirecao != null) {
+            String direcaoLimpa = linkVideoDirecao.trim();
+            linkVideoDirecao = direcaoLimpa.isEmpty() ? null : direcaoLimpa;
+        }
         if (disponivel == null)
             disponivel = false;
         if (status == null)

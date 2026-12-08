@@ -15,6 +15,7 @@ public interface UsuarioMapper {
     @Mapping(target = "ativo", constant = "true")
     @Mapping(target = "generosPreferidos", ignore = true)
     @Mapping(target = "favoritos", ignore = true)
+    @Mapping(target = "obrasInteresse", ignore = true)
     @Mapping(target = "criadoEm", ignore = true)
     @Mapping(target = "atualizadoEm", ignore = true)
     Usuario toEntity(UsuarioCadastroRequest request);

@@ -44,12 +44,6 @@ public class MidiaStreamingController {
     }
 
     @PreAuthorize("permitAll()")
-    @GetMapping("/{id}")
-    public ResponseEntity<MidiaStreamingResponse> buscarPorId(@PathVariable Long id) {
-        return ResponseEntity.ok(midiaService.buscarPorId(id));
-    }
-
-    @PreAuthorize("permitAll()")
     @GetMapping("/obra/{obraId}")
     public ResponseEntity<List<MidiaStreamingResponse>> listarPorObra(
             @PathVariable Long obraId,

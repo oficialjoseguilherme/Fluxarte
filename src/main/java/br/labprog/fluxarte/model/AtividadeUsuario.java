@@ -38,8 +38,7 @@ public class AtividadeUsuario {
     @Column(name = "obra_id_referenciada")
     private Long obraIdReferenciada;
 
-    @Lob
-    @Column(name = "metadados_json")
+    @Column(name = "metadados_json", columnDefinition = "TEXT")
     private String metadadosJson;
 
     @CreationTimestamp

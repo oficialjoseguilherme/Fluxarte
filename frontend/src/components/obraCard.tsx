@@ -7,9 +7,10 @@ interface ObraCardProps {
   obra: Obra
   emGrade?: boolean
   preservarParametros?: boolean
+  detalhe?: string
 }
 
-export default function ObraCard({ obra, emGrade = false, preservarParametros = false }: ObraCardProps) {
+export default function ObraCard({ obra, emGrade = false, preservarParametros = false, detalhe }: ObraCardProps) {
   const [searchParams] = useSearchParams()
   const parametros = new URLSearchParams(preservarParametros ? searchParams : undefined)
   parametros.set('obra', String(obra.id))
@@ -28,6 +29,7 @@ export default function ObraCard({ obra, emGrade = false, preservarParametros = 
       </div>
       {emGrade && <h3 className="mt-2 line-clamp-2 text-sm leading-snug">{obra.titulo}</h3>}
       {obra.duracao && <p className="mt-1 text-xs text-neutral-400">{obra.duracao}</p>}
+      {detalhe && <p className="mt-1 text-xs text-(--uira-text-muted)">{detalhe}</p>}
     </Link>
   </article>
 }

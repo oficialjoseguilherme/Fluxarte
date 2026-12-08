@@ -4,14 +4,14 @@ import br.labprog.fluxarte.dto.auth.LoginRequest;
 import br.labprog.fluxarte.dto.auth.LogoutRequest;
 import br.labprog.fluxarte.dto.auth.RegistroRequest;
 import br.labprog.fluxarte.dto.auth.RenovarTokenRequest;
+import br.labprog.fluxarte.dto.auth.UsuarioResponse;
 import br.labprog.fluxarte.exceptions.AcessoNegadoException;
 import br.labprog.fluxarte.exceptions.ConflitoException;
 import br.labprog.fluxarte.exceptions.ExceptionGlobalHandler;
-import br.labprog.fluxarte.model.RefreshToken;
-import br.labprog.fluxarte.model.Usuario;
 import br.labprog.fluxarte.model.enums.TipoUsuario;
 import br.labprog.fluxarte.security.JwtService;
 import br.labprog.fluxarte.service.AuthService;
+import br.labprog.fluxarte.service.AuthService.SessaoAutenticada;
 import br.labprog.fluxarte.service.UsuarioService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -57,8 +57,8 @@ class AuthControllerTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
-    private Usuario usuarioTeste;
-    private RefreshToken refreshTokenTeste;
+    private UsuarioResponse usuarioResponseTeste;
+    private SessaoAutenticada sessaoTeste;
     private UUID usuarioId;
 
     @BeforeEach
@@ -68,29 +68,29 @@ class AuthControllerTest {
                 .build();
 
         usuarioId = UUID.randomUUID();
-        usuarioTeste = Usuario.builder()
-                .id(usuarioId)
-                .nome("Carlos Eduardo")
-                .email("carlos@fluxarte.com")
-                .nomeExibicao("Carlos")
-                .tipoUsuario(TipoUsuario.ESPECTADOR)
-                .ativo(true)
-                .build();
+        usuarioResponseTeste = new UsuarioResponse(
+                usuarioId,
+                "Carlos Eduardo",
+                "carlos@fluxarte.com",
+                "Carlos",
+                TipoUsuario.ESPECTADOR
+        );
 
-        refreshTokenTeste = RefreshToken.builder()
-                .id(1L)
-                .usuario(usuarioTeste)
-                .token("refresh-token-valido-123")
-                .expiraEm(LocalDateTime.now().plusDays(30))
-                .build();
+        sessaoTeste = new SessaoAutenticada(
+                usuarioId,
+                "carlos@fluxarte.com",
+                TipoUsuario.ESPECTADOR,
+                "refresh-token-valido-123",
+                LocalDateTime.now().plusDays(30)
+        );
     }
 
     @Test
     void deveRegistrarUsuarioComSucesso() throws Exception {
         RegistroRequest request = new RegistroRequest("Carlos Eduardo", "carlos@fluxarte.com", "senha123", LocalDate.of(1990, 1, 1));
 
-        when(usuarioService.cadastrar(eq("Carlos Eduardo"), eq("carlos@fluxarte.com"), eq("senha123"), any()))
-                .thenReturn(usuarioTeste);
+        when(usuarioService.cadastrarAuth(eq("Carlos Eduardo"), eq("carlos@fluxarte.com"), eq("senha123"), any(), isNull()))
+                .thenReturn(usuarioResponseTeste);
 
         mockMvc.perform(post("/api/auth/registrar")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -101,14 +101,14 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.email").value("carlos@fluxarte.com"))
                 .andExpect(jsonPath("$.tipoUsuario").value("ESPECTADOR"));
 
-        verify(usuarioService).cadastrar(eq("Carlos Eduardo"), eq("carlos@fluxarte.com"), eq("senha123"), any());
+        verify(usuarioService).cadastrarAuth(eq("Carlos Eduardo"), eq("carlos@fluxarte.com"), eq("senha123"), any(), isNull());
     }
 
     @Test
     void deveRetornarConflitoAoRegistrarComEmailExistente() throws Exception {
         RegistroRequest request = new RegistroRequest("Carlos Eduardo", "carlos@fluxarte.com", "senha123", LocalDate.of(1990, 1, 1));
 
-        when(usuarioService.cadastrar(any(), any(), any(), any()))
+        when(usuarioService.cadastrarAuth(any(), any(), any(), any(), any()))
                 .thenThrow(new ConflitoException("Ja existe um usuario cadastrado com esse email"));
 
         mockMvc.perform(post("/api/auth/registrar")
@@ -123,7 +123,7 @@ class AuthControllerTest {
     void deveFazerLoginComSucesso() throws Exception {
         LoginRequest request = new LoginRequest("carlos@fluxarte.com", "senha123");
 
-        when(authService.login("carlos@fluxarte.com", "senha123")).thenReturn(refreshTokenTeste);
+        when(authService.login("carlos@fluxarte.com", "senha123")).thenReturn(sessaoTeste);
         when(jwtService.gerarToken(usuarioId, "carlos@fluxarte.com", TipoUsuario.ESPECTADOR)).thenReturn("jwt-access-token-xyz");
 
         mockMvc.perform(post("/api/auth/login")
@@ -140,8 +140,8 @@ class AuthControllerTest {
 
     @Test
     void devePersistirERotacionarSessaoDoNavegadorViaCookie() throws Exception {
-        when(authService.login("carlos@fluxarte.com", "senha123")).thenReturn(refreshTokenTeste);
-        when(authService.renovar("refresh-anterior")).thenReturn(refreshTokenTeste);
+        when(authService.login("carlos@fluxarte.com", "senha123")).thenReturn(sessaoTeste);
+        when(authService.renovar("refresh-anterior")).thenReturn(sessaoTeste);
         when(jwtService.gerarToken(usuarioId, "carlos@fluxarte.com", TipoUsuario.ESPECTADOR))
                 .thenReturn("jwt-access-token-xyz");
         var cookie = allOf(containsString("__Secure-uira_refresh=refresh-token-valido-123"),
@@ -184,7 +184,7 @@ class AuthControllerTest {
     void deveRenovarTokenComSucesso() throws Exception {
         RenovarTokenRequest request = new RenovarTokenRequest("refresh-token-antigo");
 
-        when(authService.renovar("refresh-token-antigo")).thenReturn(refreshTokenTeste);
+        when(authService.renovar("refresh-token-antigo")).thenReturn(sessaoTeste);
         when(jwtService.gerarToken(usuarioId, "carlos@fluxarte.com", TipoUsuario.ESPECTADOR)).thenReturn("novo-jwt-access-token");
 
         mockMvc.perform(post("/api/auth/renovar")

@@ -2,11 +2,17 @@ package br.labprog.fluxarte.service;
 
 import br.labprog.fluxarte.dto.request.UsuarioCadastroRequest;
 import br.labprog.fluxarte.dto.response.UsuarioResponse;
+import br.labprog.fluxarte.model.GeneroObra;
+import br.labprog.fluxarte.model.ObraAudiovisual;
 import br.labprog.fluxarte.model.Recomendacao;
 import br.labprog.fluxarte.model.Usuario;
 import br.labprog.fluxarte.model.enums.AlgoritmoRecomendacao;
+import br.labprog.fluxarte.model.enums.NomeGenero;
+import br.labprog.fluxarte.model.enums.StatusAprovacao;
 import br.labprog.fluxarte.model.enums.TipoUsuario;
+import br.labprog.fluxarte.repository.GeneroObraRepository;
 import br.labprog.fluxarte.repository.RecomendacaoRepository;
+import br.labprog.fluxarte.repository.SolicitacaoProdutorRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,7 +33,10 @@ class UsuarioServiceTest extends AbstractServiceTest {
 
     @Autowired UsuarioService service;
     @Autowired PasswordEncoder passwordEncoder;
+    @Autowired GeneroObraRepository generoRepository;
     @Autowired RecomendacaoRepository recomendacaoRepository;
+    @Autowired SolicitacaoProdutorRepository solicitacaoProdutorRepository;
+    @Autowired AuthService authService;
 
     @Test
     void deveCadastrarUsuarioComSenhaCodificadaEValoresPadrao() {
@@ -100,6 +109,38 @@ class UsuarioServiceTest extends AbstractServiceTest {
     }
 
     @Test
+    void deveAtualizarCredenciaisERevogarRenovacaoDasSessoesAnteriores() {
+        var usuario = service.cadastrar(new UsuarioCadastroRequest(
+                "Conta", "conta@teste.com", "senha-antiga", LocalDate.of(2000, 1, 1), null, false));
+        var sessao = authService.login(usuario.email(), "senha-antiga");
+
+        service.alterarEmail(usuario.id(), "novo@teste.com", "senha-antiga");
+        service.alterarSenha(usuario.id(), "senha-antiga", "senha-nova");
+        flushAndClear();
+
+        assertFalse(service.autenticar(usuario.email(), "senha-nova"));
+        assertFalse(service.autenticar("novo@teste.com", "senha-antiga"));
+        assertTrue(service.autenticar("novo@teste.com", "senha-nova"));
+        assertThrows(org.springframework.security.authentication.BadCredentialsException.class,
+                () -> authService.renovar(sessao.refreshToken()));
+    }
+
+    @Test
+    void deveRecusarEmailDuplicadoESenhaAtualIncorreta() {
+        var usuario = service.cadastrar(new UsuarioCadastroRequest(
+                "Conta", "original@teste.com", "senha-atual", LocalDate.of(2000, 1, 1), null, false));
+        salvarUsuario("ocupado@teste.com");
+
+        assertThrows(RegraNegocioException.class,
+                () -> service.alterarEmail(usuario.id(), "novo@teste.com", "senha-errada"));
+        assertThrows(ConflitoException.class,
+                () -> service.alterarEmail(usuario.id(), "ocupado@teste.com", "senha-atual"));
+        assertThrows(RegraNegocioException.class,
+                () -> service.alterarSenha(usuario.id(), "senha-errada", "senha-nova"));
+        assertTrue(service.autenticar(usuario.email(), "senha-atual"));
+    }
+
+    @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void deveManterPreferenciasSalvasSeUmaDasNovasObrasNaoExistir() {
         Usuario usuario = salvarUsuario("onboarding@teste.com");
@@ -153,5 +194,76 @@ class UsuarioServiceTest extends AbstractServiceTest {
         UsuarioCadastroRequest semSenha = new UsuarioCadastroRequest(
                 "Sem senha", "sem-senha@teste.com", null, LocalDate.of(2000, 1, 1), null, false);
         assertThrows(RegraNegocioException.class, () -> service.cadastrar(semSenha));
+    }
+
+    @Test
+    void deveSepararObrasInteresseDeFavoritos() {
+        Usuario usuario = salvarUsuario("separacao-interesse@teste.com");
+        ObraAudiovisual favorito = salvarObra("Obra Favorita");
+        ObraAudiovisual interesse = salvarObra("Obra Interesse");
+
+        usuario.getFavoritos().add(favorito);
+        usuarioRepository.saveAndFlush(usuario);
+
+        Set<Long> salvas = service.atualizarObrasInteresse(usuario.getId(), Set.of(interesse.getId()));
+        flushAndClear();
+
+        assertEquals(Set.of(interesse.getId()), salvas);
+        assertEquals(Set.of(interesse.getId()), service.listarObrasInteresse(usuario.getId()));
+
+        Usuario recarregado = usuarioRepository.findById(usuario.getId()).orElseThrow();
+        assertEquals(1, recarregado.getFavoritos().size());
+        assertTrue(recarregado.getFavoritos().stream().anyMatch(o -> o.getId().equals(favorito.getId())));
+        assertEquals(1, recarregado.getObrasInteresse().size());
+        assertTrue(recarregado.getObrasInteresse().stream().anyMatch(o -> o.getId().equals(interesse.getId())));
+    }
+
+    @Test
+    void deveInvalidarRecomendacoesAoAlterarEstadoGenerosOuObrasInteresse() {
+        Usuario usuario = salvarUsuario("invalida-rec@teste.com");
+        ObraAudiovisual obra = salvarObra("Obra Cache");
+        generoRepository.saveAndFlush(GeneroObra.builder().nome(NomeGenero.DRAMA).build());
+
+        recomendacaoRepository.saveAndFlush(Recomendacao.builder()
+                .usuario(usuario).obra(obra).algoritmo(AlgoritmoRecomendacao.PREFERENCIA_GENERO).score(0.9f).build());
+        service.atualizarPerfil(usuario.getId(), null, null, "SP");
+        flushAndClear();
+        assertTrue(recomendacaoRepository.findByUsuarioIdOrderByScoreDesc(usuario.getId()).isEmpty());
+
+        Usuario u2 = usuarioRepository.findById(usuario.getId()).orElseThrow();
+        ObraAudiovisual o2 = obraRepository.findById(obra.getId()).orElseThrow();
+        recomendacaoRepository.saveAndFlush(Recomendacao.builder()
+                .usuario(u2).obra(o2).algoritmo(AlgoritmoRecomendacao.PREFERENCIA_GENERO).score(0.9f).build());
+        service.atualizarGenerosPreferidos(usuario.getId(), Set.of(NomeGenero.DRAMA));
+        flushAndClear();
+        assertTrue(recomendacaoRepository.findByUsuarioIdOrderByScoreDesc(usuario.getId()).isEmpty());
+
+        Usuario u3 = usuarioRepository.findById(usuario.getId()).orElseThrow();
+        ObraAudiovisual o3 = obraRepository.findById(obra.getId()).orElseThrow();
+        recomendacaoRepository.saveAndFlush(Recomendacao.builder()
+                .usuario(u3).obra(o3).algoritmo(AlgoritmoRecomendacao.OBRA_INTERESSE).score(0.9f).build());
+        service.atualizarObrasInteresse(usuario.getId(), Set.of(obra.getId()));
+        flushAndClear();
+        assertTrue(recomendacaoRepository.findByUsuarioIdOrderByScoreDesc(usuario.getId()).isEmpty());
+    }
+
+    @Test
+    void deveCadastrarProdutorComoEspectadorComSolicitacaoPendenteNaFila() {
+        var authResp = service.cadastrarAuth(
+                "Produtor Novo",
+                "produtor.fila@teste.com",
+                "senha123",
+                LocalDate.of(1992, 8, 10),
+                TipoUsuario.PRODUTOR
+        );
+        flushAndClear();
+
+        assertEquals(TipoUsuario.ESPECTADOR, authResp.tipoUsuario());
+        Usuario salvo = usuarioRepository.findById(authResp.id()).orElseThrow();
+        assertEquals(TipoUsuario.ESPECTADOR, salvo.getTipoUsuario());
+
+        var solicitacao = solicitacaoProdutorRepository.findFirstByUsuarioIdOrderBySolicitadoEmDesc(authResp.id())
+                .orElseThrow();
+        assertEquals(StatusAprovacao.PENDENTE, solicitacao.getStatus());
     }
 }

@@ -1,21 +1,28 @@
 package br.labprog.fluxarte.controller;
 
 import br.labprog.fluxarte.dto.request.AtualizarGenerosPreferidosRequest;
+import br.labprog.fluxarte.dto.request.AlterarEmailRequest;
+import br.labprog.fluxarte.dto.request.AlterarSenhaRequest;
 import br.labprog.fluxarte.dto.request.AtualizarObrasInteresseRequest;
 import br.labprog.fluxarte.dto.request.AtualizarPerfilRequest;
 import br.labprog.fluxarte.dto.request.ConcluirOnboardingRequest;
 import br.labprog.fluxarte.dto.response.GenerosPreferidosResponse;
 import br.labprog.fluxarte.dto.response.ObrasInteresseResponse;
 import br.labprog.fluxarte.dto.response.UsuarioResponse;
-import br.labprog.fluxarte.model.Usuario;
 import br.labprog.fluxarte.model.enums.NomeGenero;
 import br.labprog.fluxarte.service.UsuarioService;
+import br.labprog.fluxarte.service.FotoPerfilService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.Set;
 import java.util.UUID;
 
@@ -25,12 +32,12 @@ import java.util.UUID;
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
+    private final FotoPerfilService fotoPerfilService;
 
     @GetMapping("/me")
     public ResponseEntity<UsuarioResponse> me(Authentication authentication) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
-        Usuario usuario = usuarioService.buscarEntidadePorId(usuarioId);
-        return ResponseEntity.ok(mapearParaResponseCompleto(usuario));
+        return ResponseEntity.ok(usuarioService.buscarPorId(usuarioId));
     }
 
     @PutMapping("/me")
@@ -41,6 +48,33 @@ public class UsuarioController {
                 usuarioId, request.nomeExibicao(), request.aceitaConteudoAdulto(), request.estado()
         );
         return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/me/email")
+    public UsuarioResponse alterarEmail(@AuthenticationPrincipal UUID usuarioId,
+                                        @RequestBody @Valid AlterarEmailRequest request) {
+        return usuarioService.alterarEmail(usuarioId, request.email(), request.senhaAtual());
+    }
+
+    @PutMapping("/me/senha")
+    public ResponseEntity<Void> alterarSenha(@AuthenticationPrincipal UUID usuarioId,
+                                             @RequestBody @Valid AlterarSenhaRequest request) {
+        usuarioService.alterarSenha(usuarioId, request.senhaAtual(), request.novaSenha());
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/me/foto")
+    public ResponseEntity<byte[]> buscarFoto(@AuthenticationPrincipal UUID usuarioId) throws IOException {
+        byte[] foto = fotoPerfilService.buscar(usuarioId);
+        if (foto == null) return ResponseEntity.notFound().cacheControl(CacheControl.noStore()).build();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_PNG).body(foto);
+    }
+
+    @PutMapping(value = "/me/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Void> atualizarFoto(@AuthenticationPrincipal UUID usuarioId,
+                                               @RequestPart("foto") MultipartFile foto) throws IOException {
+        fotoPerfilService.salvar(usuarioId, foto);
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/me/onboarding")
@@ -90,31 +124,5 @@ public class UsuarioController {
         UUID usuarioId = (UUID) authentication.getPrincipal();
         usuarioService.desativar(usuarioId);
         return ResponseEntity.noContent().build();
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<UsuarioResponse> buscarPorId(@PathVariable UUID id) {
-        Usuario usuario = usuarioService.buscarEntidadePorId(id);
-        return ResponseEntity.ok(mapearParaResponsePublico(usuario));
-    }
-
-    private UsuarioResponse mapearParaResponseCompleto(Usuario usuario) {
-        return new UsuarioResponse(
-                usuario.getId(),
-                usuario.getNome(),
-                usuario.getEmail(),
-                usuario.getNomeExibicao(),
-                usuario.getDataNascimento(),
-                usuario.getAceitaConteudoAdulto(),
-                usuario.getTipoUsuario(),
-                usuario.getAtivo(),
-                usuario.getEstado()
-        );
-    }
-
-    private UsuarioResponse mapearParaResponsePublico(Usuario usuario) {
-        return new UsuarioResponse(
-                usuario.getId(), usuario.getNomeExibicao(), usuario.getTipoUsuario()
-        );
     }
 }

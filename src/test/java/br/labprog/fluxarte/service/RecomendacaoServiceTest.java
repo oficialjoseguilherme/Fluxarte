@@ -148,4 +148,86 @@ class RecomendacaoServiceTest extends AbstractServiceTest {
         assertEquals(20, service.gerarParaUsuario(usuario.getId()).size());
         assertEquals(20, repository.findByUsuarioIdOrderByScoreDesc(usuario.getId()).size());
     }
+
+    @Test
+    void deveConsiderarObrasInteresseEFavoritosSemMisturarColecoes() {
+        GeneroObra drama = generoRepository.saveAndFlush(
+                GeneroObra.builder().nome(NomeGenero.DRAMA).build());
+        GeneroObra comedia = generoRepository.saveAndFlush(
+                GeneroObra.builder().nome(NomeGenero.COMEDIA).build());
+        Usuario usuario = salvarUsuario("seed-combinado@teste.com");
+
+        ObraAudiovisual interesse = salvarObra("Seed Interesse");
+        interesse.setDiretor("Diretor Seed 1");
+        interesse.getGeneros().add(drama);
+        obraRepository.saveAndFlush(interesse);
+
+        ObraAudiovisual favorito = salvarObra("Seed Favorito");
+        favorito.setDiretor("Diretor Seed 2");
+        favorito.getGeneros().add(comedia);
+        obraRepository.saveAndFlush(favorito);
+
+        usuario.getObrasInteresse().add(interesse);
+        usuario.getFavoritos().add(favorito);
+        usuarioRepository.saveAndFlush(usuario);
+
+        ObraAudiovisual candidataDrama = salvarObra("Candidata Drama");
+        candidataDrama.setDiretor("Diretor Candidata 1");
+        candidataDrama.getGeneros().add(drama);
+        obraRepository.saveAndFlush(candidataDrama);
+
+        ObraAudiovisual candidataComedia = salvarObra("Candidata Comedia");
+        candidataComedia.setDiretor("Diretor Candidata 2");
+        candidataComedia.getGeneros().add(comedia);
+        obraRepository.saveAndFlush(candidataComedia);
+
+        var resultado = service.gerarParaUsuario(usuario.getId());
+
+        assertEquals(2, resultado.size());
+        assertTrue(resultado.stream().anyMatch(r -> r.getObra().getId().equals(candidataDrama.getId())
+                && r.getAlgoritmo() == AlgoritmoRecomendacao.OBRA_INTERESSE));
+        assertTrue(resultado.stream().anyMatch(r -> r.getObra().getId().equals(candidataComedia.getId())
+                && r.getAlgoritmo() == AlgoritmoRecomendacao.OBRA_INTERESSE));
+        assertTrue(resultado.stream().noneMatch(r -> r.getObra().getId().equals(interesse.getId())));
+        assertTrue(resultado.stream().noneMatch(r -> r.getObra().getId().equals(favorito.getId())));
+
+        flushAndClear();
+        Usuario recarregado = usuarioRepository.findById(usuario.getId()).orElseThrow();
+        assertEquals(1, recarregado.getObrasInteresse().size());
+        assertEquals(1, recarregado.getFavoritos().size());
+    }
+
+    @Test
+    void deveInvalidarERegenerarRecomendacoesEmObterOuGerar() {
+        GeneroObra documentario = generoRepository.saveAndFlush(
+                GeneroObra.builder().nome(NomeGenero.DOCUMENTARIO).build());
+        Usuario usuario = salvarUsuario("invalidar-regen@teste.com");
+        usuario.getGenerosPreferidos().add(documentario);
+        usuarioRepository.saveAndFlush(usuario);
+
+        ObraAudiovisual primeira = salvarObra("Primeira Obra");
+        primeira.getGeneros().add(documentario);
+        obraRepository.saveAndFlush(primeira);
+
+        var iniciais = service.obterOuGerarRecomendacoes(usuario.getId());
+        assertEquals(1, iniciais.size());
+
+        ObraAudiovisual nova = salvarObra("Nova Obra");
+        nova.getGeneros().add(documentario);
+        obraRepository.saveAndFlush(nova);
+
+        service.invalidarRecomendacoes(usuario.getId());
+        flushAndClear();
+        assertTrue(repository.findByUsuarioIdOrderByScoreDesc(usuario.getId()).isEmpty());
+
+        var regeneradas = service.obterOuGerarRecomendacoes(usuario.getId());
+        assertEquals(2, regeneradas.size());
+
+        var responses = service.obterOuGerarResponses(usuario.getId());
+        assertEquals(2, responses.size());
+        assertNotNull(responses.get(0).tituloObra());
+
+        var atualizadas = service.gerarResponsesParaUsuario(usuario.getId());
+        assertEquals(2, atualizadas.size());
+    }
 }

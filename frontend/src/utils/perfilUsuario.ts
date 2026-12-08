@@ -23,6 +23,10 @@ export function ehProdutor(accessToken?: string): boolean {
   return lerPerfil(accessToken)?.role === 'PRODUTOR'
 }
 
+export function ehEspectador(accessToken?: string): boolean {
+  return lerPerfil(accessToken)?.role === 'ESPECTADOR'
+}
+
 export function identificarProdutor(accessToken?: string): string | null {
   const perfil = lerPerfil(accessToken)
   return perfil?.role === 'PRODUTOR' && typeof perfil.sub === 'string' && perfil.sub ? perfil.sub : null

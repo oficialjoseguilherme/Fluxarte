@@ -3,6 +3,7 @@ package br.labprog.fluxarte.exceptions;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -12,7 +13,12 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Instant;
 import java.util.NoSuchElementException;
@@ -189,6 +195,46 @@ public class ExceptionGlobalHandler {
                 : "Parâmetros informados são inválidos");
         erro.setCaminho(requisicao.getRequestURI());
         return ResponseEntity.status(status).body(erro);
+    }
+
+    @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
+    public ResponseEntity<ErroPadrao> rotaNaoEncontrada(Exception excecao,
+            HttpServletRequest requisicao) {
+        HttpStatus status = HttpStatus.NOT_FOUND;
+        ErroPadrao erro = new ErroPadrao();
+        erro.setMomento(Instant.now());
+        erro.setStatus(status.value());
+        erro.setErro("Recurso não encontrado");
+        erro.setMensagem("O endpoint ou recurso solicitado não foi encontrado");
+        erro.setCaminho(requisicao.getRequestURI());
+        return ResponseEntity.status(status).body(erro);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErroPadrao> metodoNaoPermitido(HttpRequestMethodNotSupportedException excecao,
+            HttpServletRequest requisicao) {
+        HttpStatus status = HttpStatus.METHOD_NOT_ALLOWED;
+        ErroPadrao erro = new ErroPadrao();
+        erro.setMomento(Instant.now());
+        erro.setStatus(status.value());
+        erro.setErro("Método não permitido");
+        erro.setMensagem("Método HTTP não suportado para este endpoint");
+        erro.setCaminho(requisicao.getRequestURI());
+        return ResponseEntity.status(status).body(erro);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ProblemDetail> arquivoGrande() {
+        var erro = ProblemDetail.forStatusAndDetail(
+                HttpStatus.PAYLOAD_TOO_LARGE, "Envie uma imagem de até 1 MB.");
+        return ResponseEntity.status(erro.getStatus()).body(erro);
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ProblemDetail> arquivoAusente() {
+        var erro = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST, "Selecione um arquivo de imagem.");
+        return ResponseEntity.badRequest().body(erro);
     }
 
     @ExceptionHandler(Exception.class)
