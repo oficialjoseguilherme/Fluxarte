@@ -12,8 +12,6 @@ export interface CadastroObraPayload {
   sinopse?: string | null
   anoProducao?: number | null
   idiomaOriginal?: string | null
-  posterUrl?: string | null
-  bannerUrl?: string | null
   detalhesUrl?: string | null
   disponivel?: boolean
   status: StatusObra
@@ -54,6 +52,7 @@ export interface OpcoesProdutorApi {
 
 interface ErroRespostaApi {
   mensagem?: unknown
+  detail?: unknown
   erros?: Array<{ nomeCampo?: unknown; mensagem?: unknown }>
 }
 
@@ -67,19 +66,26 @@ function extrairMensagemErro(dados: ErroRespostaApi | null, fallback: string): s
   if (typeof dados?.mensagem === 'string' && dados.mensagem.trim()) {
     return dados.mensagem.trim()
   }
+  if (typeof dados?.detail === 'string' && dados.detail.trim()) {
+    return dados.detail.trim()
+  }
   return fallback
 }
 
 export async function cadastrarObra(
   payload: CadastroObraPayload,
+  imagens: { poster?: File; banner?: File },
   opcoes: OpcoesProdutorApi = {},
 ): Promise<ObraCadastradaResponse> {
+  const formulario = new FormData()
+  formulario.set('obra', new Blob([JSON.stringify(payload)], { type: 'application/json' }))
+  if (imagens.poster) formulario.set('poster', imagens.poster)
+  if (imagens.banner) formulario.set('banner', imagens.banner)
   const response = await fetchAutenticado(
     '/api/obras',
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: formulario,
       signal: opcoes.signal,
     },
     { accessToken: opcoes.accessToken },

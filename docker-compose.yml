@@ -35,8 +35,10 @@ services:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
       SINCRONIZACAO_TOKEN: ${SINCRONIZACAO_TOKEN:-}
       FLUXARTE_PERFIL_FOTOS_DIRETORIO: /app/fotos-perfil
+      FLUXARTE_OBRAS_IMAGENS_DIRETORIO: /app/imagens-obras
     volumes:
       - fluxarte-fotos-perfil:/app/fotos-perfil
+      - fluxarte-imagens-obras:/app/imagens-obras
     ports:
       - "8081:8080"
   frontend:
@@ -57,3 +59,4 @@ volumes:
   fluxarte-db-data:
   fluxarte-frontend-node-modules:
   fluxarte-fotos-perfil:
+  fluxarte-imagens-obras:

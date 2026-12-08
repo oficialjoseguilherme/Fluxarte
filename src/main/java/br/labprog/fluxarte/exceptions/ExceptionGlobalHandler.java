@@ -231,9 +231,11 @@ public class ExceptionGlobalHandler {
     }
 
     @ExceptionHandler(MissingServletRequestPartException.class)
-    public ResponseEntity<ProblemDetail> arquivoAusente() {
+    public ResponseEntity<ProblemDetail> arquivoAusente(MissingServletRequestPartException excecao) {
+        String mensagem = "obra".equals(excecao.getRequestPartName())
+                ? "Informe os dados da obra." : "Selecione um arquivo de imagem.";
         var erro = ProblemDetail.forStatusAndDetail(
-                HttpStatus.BAD_REQUEST, "Selecione um arquivo de imagem.");
+                HttpStatus.BAD_REQUEST, mensagem);
         return ResponseEntity.badRequest().body(erro);
     }
 
