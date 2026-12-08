@@ -11,6 +11,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?}
       JPA_DDL_AUTO: ${JPA_DDL_AUTO:-validate}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?}
+      SINCRONIZACAO_TOKEN: ${SINCRONIZACAO_TOKEN:-}
       FLUXARTE_PERFIL_FOTOS_DIRETORIO: /app/fotos-perfil
     volumes:
       - fluxarte-fotos-perfil:/app/fotos-perfil
