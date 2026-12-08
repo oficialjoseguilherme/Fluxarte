@@ -1,20 +1,17 @@
 import { useSyncExternalStore, type ReactNode } from 'react'
 import { FaPlus } from 'react-icons/fa'
-import { NavLink, useLocation } from 'react-router'
+import { NavLink } from 'react-router'
 import { useScrolledPast } from '../actions/useScrolledPast'
-import NotificacoesCabecalho from './notificacoesCabecalho'
 import Button from './button'
 import { authStore } from '../stores/authStore'
 import { NAV_ITEMS } from '../utils/navItens'
-import { ehProdutor, identificarProdutor } from '../utils/perfilUsuario'
+import { ehProdutor } from '../utils/perfilUsuario'
 
 
 
 export default function Header({ campoBusca }: { campoBusca?: ReactNode }) {
   const scrolled = useScrolledPast()
-  const location = useLocation()
   const { tokens, visitante } = useSyncExternalStore(authStore.subscribe, authStore.getSnapshot)
-  const produtorId = identificarProdutor(tokens?.accessToken)
   const adicionarObra = ehProdutor(tokens?.accessToken) && (
     <NavLink to="/obras/nova" aria-label="Adicionar obra"
       className="flex shrink-0 items-center rounded p-[6px] hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--uira-accent)">
@@ -40,10 +37,9 @@ export default function Header({ campoBusca }: { campoBusca?: ReactNode }) {
       <div className={`flex min-w-0 items-center gap-1 ${campoBusca ? 'max-[760px]:col-start-2 max-[760px]:row-start-1' : ''}`}>
         {!campoBusca && adicionarObra}
         {!campoBusca && <NavLink to="/busca" aria-label="Buscar" className="flex items-center rounded p-[6px] hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--uira-accent)"><svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6 fill-current"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19zM9.5 14A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14" /></svg></NavLink>}
-        {visitante ? <Button to="/login" variant="primary" size="form">Entrar</Button> : <>
-        <NotificacoesCabecalho key={`${location.key}:${produtorId ?? ''}`} produtorId={produtorId} />
+        {visitante ? <Button to="/login" variant="primary" size="form">Entrar</Button> :
         <NavLink to="/perfil" aria-label="Minha Conta" className="flex items-center gap-[2px] pl-[10px] rounded hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--uira-accent)"><img src="/Kick.png" alt="" className="h-8 w-8 rounded" /><svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6 fill-current"><path d="m7 10 5 5 5-5z" /></svg></NavLink>
-        </>}
+        }
       </div>
     </header>
   )
