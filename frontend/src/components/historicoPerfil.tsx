@@ -11,10 +11,9 @@ import ModalObraDaGrade from './modalObraDaGrade'
 export default function HistoricoPerfil({ accessToken }: { accessToken: string }) {
   const consultarHistorico = useCallback(async (signal: AbortSignal) => {
     const historico = await listarMeuHistorico({ accessToken, signal })
-    const concluidos = historico.filter(item => item.concluido === true)
-      .sort((a, b) => b.dataVisualizacao.localeCompare(a.dataVisualizacao) || b.id - a.id)
+    historico.sort((a, b) => b.dataVisualizacao.localeCompare(a.dataVisualizacao) || b.id - a.id)
     const vistos = new Set<number>()
-    const registros = concluidos.filter(item => {
+    const registros = historico.filter(item => {
       if (vistos.has(item.obraId)) return false
       vistos.add(item.obraId)
       return true
@@ -24,10 +23,11 @@ export default function HistoricoPerfil({ accessToken }: { accessToken: string }
     const itens = registros.map((registro): ItemGradeObras => {
       const obra = obrasPorId.get(registro.obraId)
       const data = formatarData(registro.dataVisualizacao)
+      const detalhe = data ? `Visto em ${data}` : 'Visualização registrada'
       if (obra?.exibivel) {
         return {
           obra: { ...obra, posterUrl: obra.posterUrl ?? registro.posterUrlObra },
-          detalhe: data ? `Visto em ${data}` : undefined,
+          detalhe,
         }
       }
       return {
@@ -35,7 +35,7 @@ export default function HistoricoPerfil({ accessToken }: { accessToken: string }
         id: registro.obraId,
         titulo: obra?.titulo ?? registro.tituloObra ?? 'Obra sem título',
         posterUrl: obra?.posterUrl ?? registro.posterUrlObra,
-        detalhe: catalogo ? 'Indisponível no momento' : data ? `Visto em ${data}` : 'Visualização concluída',
+        detalhe: catalogo ? 'Indisponível no momento' : detalhe,
       }
     })
     return { itens, falhaCatalogo: catalogo === null }
@@ -52,7 +52,7 @@ export default function HistoricoPerfil({ accessToken }: { accessToken: string }
       <Button type="button" onClick={repetir}>Tentar novamente</Button>
     </div>}
     {dados && <>
-      <GradeObras itens={dados.itens} mensagemVazia="Você ainda não tem filmes concluídos no histórico." />
+      <GradeObras itens={dados.itens} mensagemVazia="Você ainda não tem filmes no histórico." />
       <ModalObraDaGrade itens={dados.itens} />
     </>}
   </section>
