@@ -11,6 +11,7 @@ export type AppAction =
     | { type: 'LOGIN_SUCESSO'; tokens: TokenResponse }
     | { type: 'LOGIN_FALHOU'; mensagem: string }
     | { type: 'LOGIN_RESETADO' }
+  | { type: 'SESSAO_ENCERRADA' }
 
     | { type: 'VISITANTE_ENTROU' }
 

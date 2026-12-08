@@ -121,7 +121,7 @@ public class AuthService {
             throw new BadCredentialsException("Refresh token invalido");
         }
 
-        RefreshToken atual = refreshTokenRepository.findByToken(tokenValor)
+        RefreshToken atual = refreshTokenRepository.buscarParaRotacionar(tokenValor)
                 .orElseThrow(() -> new BadCredentialsException("Refresh token invalido"));
 
         if (Boolean.TRUE.equals(atual.getRevogado())) {

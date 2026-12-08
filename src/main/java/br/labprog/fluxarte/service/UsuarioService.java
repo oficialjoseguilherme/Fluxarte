@@ -10,6 +10,7 @@ import br.labprog.fluxarte.model.GeneroObra;
 import br.labprog.fluxarte.model.ObraAudiovisual;
 import br.labprog.fluxarte.model.Usuario;
 import br.labprog.fluxarte.model.enums.NomeGenero;
+import br.labprog.fluxarte.model.enums.TipoUsuario;
 import br.labprog.fluxarte.model.enums.UnidadeFederativa;
 import br.labprog.fluxarte.repository.GeneroObraRepository;
 import br.labprog.fluxarte.repository.ObraAudiovisualRepository;
@@ -40,6 +41,13 @@ public class UsuarioService {
 
     @Transactional
     public UsuarioResponse cadastrar(UsuarioCadastroRequest request) {
+        return cadastrar(request, TipoUsuario.ESPECTADOR);
+    }
+
+    private UsuarioResponse cadastrar(UsuarioCadastroRequest request, TipoUsuario tipoUsuario) {
+        if (tipoUsuario != TipoUsuario.ESPECTADOR && tipoUsuario != TipoUsuario.PRODUTOR) {
+            throw new RegraNegocioException("Selecione um tipo de perfil válido para o cadastro.");
+        }
         if (request == null) {
             throw new RegraNegocioException("Dados de cadastro sao obrigatorios");
         }
@@ -58,6 +66,7 @@ public class UsuarioService {
         }
 
         Usuario usuario = usuarioMapper.toEntity(request);
+        usuario.setTipoUsuario(tipoUsuario);
         usuario.setSenhaHash(passwordEncoder.encode(request.senha()));
 
         Usuario salvo = usuarioRepository.save(usuario);
@@ -66,10 +75,15 @@ public class UsuarioService {
 
     @Transactional
     public Usuario cadastrar(String nome, String email, String senha, LocalDate dataNascimento) {
+        return cadastrar(nome, email, senha, dataNascimento, TipoUsuario.ESPECTADOR);
+    }
+
+    @Transactional
+    public Usuario cadastrar(String nome, String email, String senha, LocalDate dataNascimento, TipoUsuario tipoUsuario) {
         UsuarioCadastroRequest request = new UsuarioCadastroRequest(
                 nome, email, senha, dataNascimento, null, false
         );
-        UsuarioResponse salvo = cadastrar(request);
+        UsuarioResponse salvo = cadastrar(request, tipoUsuario);
         return buscarEntidadePorId(salvo.id());
     }
 
@@ -111,6 +125,20 @@ public class UsuarioService {
     @Transactional
     public UsuarioResponse atualizarPerfil(UUID id, String nomeExibicao, Boolean aceitaConteudoAdulto) {
         return atualizarPerfil(id, nomeExibicao, aceitaConteudoAdulto, null);
+    }
+
+    @Transactional
+    public void concluirOnboarding(UUID id, String estado, Set<NomeGenero> generos, Set<Long> obraIds) {
+        usuarioRepository.buscarParaAtualizarFavoritos(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuario nao encontrado"));
+
+        atualizarPerfil(id, null, null, estado);
+        atualizarGenerosPreferidos(id, generos);
+        Set<Long> obrasSalvas = atualizarObrasInteresse(id, obraIds);
+        if (!obrasSalvas.equals(obraIds)) {
+            throw new RegraNegocioException("Uma das obras selecionadas não está mais disponível no catálogo.");
+        }
+        recomendacaoRepository.deleteByUsuarioId(id);
     }
 
     @Transactional

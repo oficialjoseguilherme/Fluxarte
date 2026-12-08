@@ -1,5 +1,6 @@
 package br.labprog.fluxarte.security;
 
+import br.labprog.fluxarte.repository.UsuarioRepository;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -21,6 +22,7 @@ import java.util.UUID;
 public class JwtFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final UsuarioRepository usuarios;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -36,14 +38,13 @@ public class JwtFilter extends OncePerRequestFilter {
             try {
                 Claims claims = jwtService.extrairClaims(token);
                 UUID usuarioId = UUID.fromString(claims.getSubject());
-                String role = claims.get("role", String.class);
-
-                var authorities = role != null && !role.isBlank()
-                        ? List.of(new SimpleGrantedAuthority("ROLE_" + role))
-                        : List.<SimpleGrantedAuthority>of();
-
-                var auth = new UsernamePasswordAuthenticationToken(usuarioId, null, authorities);
-                SecurityContextHolder.getContext().setAuthentication(auth);
+                usuarios.findById(usuarioId)
+                        .filter(usuario -> Boolean.TRUE.equals(usuario.getAtivo()))
+                        .ifPresent(usuario -> {
+                            var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + usuario.getTipoUsuario().name()));
+                            var auth = new UsernamePasswordAuthenticationToken(usuarioId, null, authorities);
+                            SecurityContextHolder.getContext().setAuthentication(auth);
+                        });
             } catch (Exception ignored) {
             }
         }

@@ -2,9 +2,29 @@ import { register } from '../apis/authapi'
 import type { registerRequest } from "../apis/authapi"
 import { dispatcher } from '../dispatchers/dispatcher'
 import { cadastroStore } from '../stores/cadastroStore'
-import { login } from '../apis/authapi'
+import { login, renovar } from '../apis/authapi'
 import type { LoginRequest } from '../apis/authapi'
 import { authStore } from '../stores/authStore'
+
+let renovacaoEmCurso: Promise<void> | null = null
+
+export function renovarSessao(): Promise<void> {
+  if (renovacaoEmCurso) return renovacaoEmCurso
+
+  const sessaoAnterior = authStore.getSnapshot().tokens
+  const requisicao = navigator.locks
+    ? navigator.locks.request('uira-renovar-sessao', () => renovar())
+    : renovar()
+
+  renovacaoEmCurso = requisicao.then(tokens => {
+    if (authStore.getSnapshot().tokens !== sessaoAnterior) return
+    if (tokens) dispatcher.dispatch({ type: 'LOGIN_SUCESSO', tokens })
+    else if (sessaoAnterior) dispatcher.dispatch({ type: 'SESSAO_ENCERRADA' })
+  }).finally(() => {
+    renovacaoEmCurso = null
+  })
+  return renovacaoEmCurso
+}
 
 export async function entrar(dados: LoginRequest): Promise<void> {
   if (authStore.getSnapshot().enviando) return

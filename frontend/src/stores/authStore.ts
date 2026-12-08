@@ -57,6 +57,10 @@ dispatcher.register((action) => {
       }
       break
 
+    case 'SESSAO_ENCERRADA':
+      estado = { ...estado, tokens: null, enviando: false, erro: null }
+      break
+
     case 'VISITANTE_ENTROU':
       estado = {
         enviando: false,

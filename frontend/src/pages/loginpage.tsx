@@ -6,6 +6,7 @@ import { authStore } from '../stores/authStore'
 import Button from '../components/button'
 import FormField from '../components/formField'
 import AuthLayout from '../components/authLayout'
+import { ehAdmin } from '../utils/perfilUsuario'
 
 export default function LoginPage() {
     const navigate = useNavigate()
@@ -24,7 +25,7 @@ export default function LoginPage() {
 
     useEffect(() => {
         if (tokens) {
-            navigate('/catalogo', {
+            navigate(ehAdmin(tokens.accessToken) ? '/admin' : '/catalogo', {
                 replace: true,
                 state: {
                     mensagem: 'Login realizado! Bem-vindo ao nosso catálogo.',

@@ -46,6 +46,9 @@ class EventoControllerTest {
     private ObjectMapper objectMapper;
 
     @MockitoBean
+    private br.labprog.fluxarte.repository.UsuarioRepository usuarioRepository;
+
+    @MockitoBean
     private EventoService eventoService;
 
     // O JwtFilter faz parte da fatia web e exige um JwtService no construtor.

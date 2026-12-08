@@ -96,12 +96,15 @@ public class RecomendacaoService {
 
     @Transactional(readOnly = true)
     public List<Recomendacao> listarPorUsuario(UUID usuarioId) {
-        return recomendacaoRepository.findByUsuarioIdOrderByScoreDesc(usuarioId);
+        LocalDateTime agora = LocalDateTime.now();
+        return recomendacaoRepository.findByUsuarioIdOrderByScoreDesc(usuarioId).stream()
+                .filter(recomendacao -> recomendacao.getObra().isExibivelEm(agora))
+                .toList();
     }
 
     @Transactional
     public List<Recomendacao> obterOuGerarRecomendacoes(UUID usuarioId) {
-        List<Recomendacao> existentes = recomendacaoRepository.findByUsuarioIdOrderByScoreDesc(usuarioId);
+        List<Recomendacao> existentes = listarPorUsuario(usuarioId);
         if (existentes.isEmpty()) {
             return gerarParaUsuario(usuarioId);
         }

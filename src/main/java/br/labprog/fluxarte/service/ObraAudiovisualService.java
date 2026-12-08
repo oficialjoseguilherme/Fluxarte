@@ -235,6 +235,29 @@ public class ObraAudiovisualService {
     }
 
     @Transactional(readOnly = true)
+    public List<ObraAudiovisualResponse> listarPublicadas() {
+        return obraRepository.findByStatus(StatusObra.ATIVO).stream().map(obraMapper::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ObraAudiovisualResponse buscarPublicada(long id) {
+        return obraMapper.toResponse(exigirPublicada(buscarEntidadePorId(id)));
+    }
+
+    public ObraAudiovisual exigirPublicada(ObraAudiovisual obra) {
+        if (obra.getStatus() != StatusObra.ATIVO) {
+            throw new RecursoNaoEncontradoException("Obra não encontrada.");
+        }
+        return obra;
+    }
+
+    @Transactional
+    void substituirGeneros(ObraAudiovisual obra, java.util.Set<NomeGenero> generos) {
+        obra.getGeneros().clear();
+        generos.stream().sorted().map(this::buscarOuCriarGenero).forEach(obra.getGeneros()::add);
+    }
+
+    @Transactional(readOnly = true)
     public List<ObraAudiovisual> listarExibiveis() {
         return obraRepository.findExibiveis(LocalDateTime.now(), StatusObra.ATIVO);
     }

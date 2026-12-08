@@ -23,10 +23,15 @@ export default function CatalogoPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
+  const obraEmRevisao = location.state?.obraEmRevisao === true
   const tituloId = useId()
   const obraId = Number(searchParams.get('obra'))
   const obraSelecionada = useMemo(() => obras.find(obra => obra.id === obraId) ?? null, [obras, obraId])
   const [precisaOnboarding, setPrecisaOnboarding] = useState(false)
+
+  useEffect(() => {
+    if (obraEmRevisao) window.scrollTo(0, 0)
+  }, [obraEmRevisao])
 
   useEffect(() => {
     if (temAcesso) void carregarCatalogo()
@@ -52,6 +57,13 @@ export default function CatalogoPage() {
   }
 
   return <>
+    {obraEmRevisao && <div
+      className="fixed inset-x-4 top-[68px] z-[60] mx-auto flex w-fit max-w-full items-center gap-3 rounded-lg border border-green-400/40 bg-(--uira-surface) px-4 py-3 text-sm shadow-lg">
+      <p role="status" className="font-medium text-green-300">Sua obra foi adicionada à lista de revisão.</p>
+      <button type="button" aria-label="Fechar confirmação" className="shrink-0 text-lg leading-none text-(--uira-text-muted) hover:text-(--uira-text)"
+        onClick={() => void navigate({ pathname: location.pathname, search: location.search, hash: location.hash },
+          { replace: true, state: null, preventScrollReset: true })}>×</button>
+    </div>}
     {carregando ? <CatalogoSkeleton /> : erro ? <CatalogoErro mensagem={erro} onRetry={() => void carregarCatalogo()} /> : <>
       {destaque ? <ObraDestaque item={destaque} /> : <h1 className="px-4 pb-10 pt-32 text-4xl font-bold sm:px-8">Acervo Uirá</h1>}
       {obras.length > 0 ? <ObraRowList sections={sections} overlap={!!destaque} /> : <p role="status" className="px-4 pb-20 text-neutral-400 sm:px-8">Nenhuma obra disponível no catálogo.</p>}

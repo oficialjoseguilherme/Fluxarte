@@ -4,6 +4,8 @@ import br.labprog.fluxarte.model.ObraAudiovisual;
 import br.labprog.fluxarte.model.enums.StatusAprovacao;
 import br.labprog.fluxarte.model.enums.StatusObra;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -24,6 +26,9 @@ public interface ObraAudiovisualRepository extends JpaRepository<ObraAudiovisual
     @Modifying
     @Query(value = "delete from usuario_favorito where obra_id = :id", nativeQuery = true)
     void excluirVinculosDeFavoritos(@Param("id") Long id);
+
+    Page<ObraAudiovisual> findByTituloContainingIgnoreCaseOrDiretorContainingIgnoreCase(
+            String titulo, String diretor, Pageable pagina);
 
     @Override
     @EntityGraph(attributePaths = {"generos"})
