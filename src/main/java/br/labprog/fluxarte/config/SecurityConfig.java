@@ -84,6 +84,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/eventos/**").authenticated()
                         .requestMatchers("/api/eventos/**").hasRole("ADMIN")
                         .requestMatchers("/api/recomendacoes/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/generos").permitAll()
                         .requestMatchers("/api/generos/**").authenticated()
                         .requestMatchers("/api/estados/**").authenticated()
                         .anyRequest().authenticated()

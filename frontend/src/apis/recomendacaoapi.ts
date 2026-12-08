@@ -39,8 +39,8 @@ export interface EstadoItem {
   nome: string
 }
 
-export async function listarGenerosDisponiveis(accessToken: string): Promise<GeneroItem[]> {
-  const response = await fetchAutenticado('/api/generos', {}, { accessToken })
+export async function listarGenerosDisponiveis(accessToken?: string, signal?: AbortSignal): Promise<GeneroItem[]> {
+  const response = await fetchAutenticado('/api/generos', { signal }, { opcional: true, accessToken })
   if (!response.ok) return []
   const data = await response.json().catch(() => null)
   return Array.isArray(data) ? (data as GeneroItem[]) : []

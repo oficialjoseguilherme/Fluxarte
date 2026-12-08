@@ -3,6 +3,7 @@ package br.labprog.fluxarte.service;
 import br.labprog.fluxarte.dto.request.ObraAudiovisualRequest;
 import br.labprog.fluxarte.dto.response.CinematecaResponse;
 import br.labprog.fluxarte.dto.response.ObraAudiovisualResponse;
+import br.labprog.fluxarte.dto.response.ObraBombandoResponse;
 import br.labprog.fluxarte.exceptions.RecursoNaoEncontradoException;
 import br.labprog.fluxarte.exceptions.RegraNegocioException;
 import br.labprog.fluxarte.mapper.ObraAudiovisualMapper;
@@ -19,9 +20,11 @@ import br.labprog.fluxarte.model.enums.TipoPlayer;
 import br.labprog.fluxarte.model.enums.TipoUsuario;
 import br.labprog.fluxarte.repository.DadosCinematecaRepository;
 import br.labprog.fluxarte.repository.GeneroObraRepository;
+import br.labprog.fluxarte.repository.HistoricoVisualizacaoRepository;
 import br.labprog.fluxarte.repository.ObraAudiovisualRepository;
 import br.labprog.fluxarte.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,6 +48,7 @@ public class ObraAudiovisualService {
             "^/(?:portal|app)/video/(?:embed/)?([A-Za-z0-9_-]+)/?$");
 
     private final ObraAudiovisualRepository obraRepository;
+    private final HistoricoVisualizacaoRepository historicoRepository;
     private final GeneroObraRepository generoRepository;
     private final ObraAudiovisualMapper obraMapper;
     private final DadosCinematecaRepository cinematecaRepository;
@@ -215,6 +219,12 @@ public class ObraAudiovisualService {
     @Transactional(readOnly = true)
     public List<ObraAudiovisualResponse> listarTodas() {
         return enriquecerComAvaliacoes(obraRepository.findByStatusAprovacao(StatusAprovacao.APROVADO));
+    }
+
+    @Transactional(readOnly = true)
+    public List<ObraBombandoResponse> listarBombando() {
+        LocalDateTime agora = LocalDateTime.now();
+        return historicoRepository.listarBombando(agora.minusDays(30), agora, PageRequest.of(0, 20));
     }
 
     @Transactional(readOnly = true)

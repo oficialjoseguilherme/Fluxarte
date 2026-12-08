@@ -19,6 +19,7 @@ import { authStore } from '../stores/authStore'
 import { ehEspectador } from '../utils/perfilUsuario'
 import Button from '../components/button'
 import BotaoSair from '../components/botaoSair'
+import HistoricoPerfil from '../components/historicoPerfil'
 
 interface EstadoSolicitacaoProdutor {
   token: string
@@ -145,7 +146,7 @@ export default function PerfilPage() {
   }
 
   return (
-    <main className="min-h-screen w-full bg-zinc-950 px-6 py-28 text-(--uira-text) sm:px-12">
+    <div className="min-h-screen w-full bg-zinc-950 px-6 py-28 text-(--uira-text) sm:px-12">
       <div className="mx-auto max-w-3xl">
         <h1 className="text-3xl font-bold">Preferências e Recomendações</h1>
         <p className="mt-2 text-neutral-400">
@@ -277,10 +278,11 @@ export default function PerfilPage() {
             )}
           </section>
         )}
-        <div className="mt-10 flex justify-end border-t border-(--uira-ghost-border) pt-5">
-          <BotaoSair />
-        </div>
       </div>
-    </main>
+      <HistoricoPerfil accessToken={accessToken} />
+      <div className="mx-auto mt-10 flex max-w-3xl justify-end border-t border-(--uira-ghost-border) pt-5">
+        <BotaoSair />
+      </div>
+    </div>
   )
 }

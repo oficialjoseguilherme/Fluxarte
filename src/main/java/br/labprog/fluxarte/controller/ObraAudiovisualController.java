@@ -2,6 +2,7 @@ package br.labprog.fluxarte.controller;
 
 import br.labprog.fluxarte.dto.request.ObraAudiovisualRequest;
 import br.labprog.fluxarte.dto.response.ObraAudiovisualResponse;
+import br.labprog.fluxarte.dto.response.ObraBombandoResponse;
 import br.labprog.fluxarte.service.ObraAudiovisualService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -33,6 +34,11 @@ public class ObraAudiovisualController {
     @GetMapping
     public ResponseEntity<List<ObraAudiovisualResponse>> listarTodas() {
         return ResponseEntity.ok(obraService.listarTodas());
+    }
+
+    @GetMapping("/bombando")
+    public ResponseEntity<List<ObraBombandoResponse>> listarBombando() {
+        return ResponseEntity.ok(obraService.listarBombando());
     }
 
     @GetMapping("/{id}")

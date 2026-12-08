@@ -1,8 +1,9 @@
 package br.labprog.fluxarte.controller;
 
-
+import br.labprog.fluxarte.config.SecurityConfig;
 import br.labprog.fluxarte.dto.request.ObraAudiovisualRequest;
 import br.labprog.fluxarte.dto.response.ObraAudiovisualResponse;
+import br.labprog.fluxarte.dto.response.ObraBombandoResponse;
 import br.labprog.fluxarte.exceptions.RecursoNaoEncontradoException;
 import br.labprog.fluxarte.model.GeneroObra;
 import br.labprog.fluxarte.model.enums.ClassificacaoIndicativa;
@@ -14,6 +15,7 @@ import br.labprog.fluxarte.service.ObraAudiovisualService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -35,6 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ObraAudiovisualController.class)
+@Import(SecurityConfig.class)
 class ObraAudiovisualControllerTest {
 
     @Autowired
@@ -51,6 +54,16 @@ class ObraAudiovisualControllerTest {
 
     @MockitoBean
     private UsuarioRepository usuarioRepository;
+
+    @Test
+    void listarBombando_deveRetornarRankingSemAutenticacao() throws Exception {
+        when(obraService.listarBombando()).thenReturn(List.of(new ObraBombandoResponse(12L, 5)));
+
+        mockMvc.perform(get("/api/obras/bombando"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].obraId").value(12))
+                .andExpect(jsonPath("$[0].espectadores").value(5));
+    }
 
     @Test
     void cadastrar_comDadosValidos_deveRetornar201ComObraCriada() throws Exception {
@@ -106,7 +119,7 @@ class ObraAudiovisualControllerTest {
         when(obraService.cadastrar(request)).thenReturn(response);
 
         mockMvc.perform(post("/api/obras")
-                        .with(user("usurario"))
+                        .with(user("produtor").roles("PRODUTOR"))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -291,7 +304,7 @@ class ObraAudiovisualControllerTest {
         when(obraService.atualizar(1L, request)).thenReturn(response);
 
         mockMvc.perform(put("/api/obras/{id}", 1L)
-                        .with(user("usuario"))
+                        .with(user("admin").roles("ADMIN"))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -305,7 +318,7 @@ class ObraAudiovisualControllerTest {
         Long id = 1L;
 
         mockMvc.perform(delete("/api/obras/{id}", id)
-                        .with(user("usuario"))
+                        .with(user("admin").roles("ADMIN"))
                         .with(csrf()))
                 .andExpect(status().isNoContent());
 
