@@ -211,4 +211,18 @@ class AuthControllerTest {
 
         verify(authService).logout("refresh-token-para-revogar");
     }
+
+    @Test
+    void deveRejeitarRegistroComSenhaCurtaOuEmailInvalido() throws Exception {
+        RegistroRequest invalido = new RegistroRequest("Carlos", "email-invalido", "123", LocalDate.of(1990, 1, 1));
+
+        mockMvc.perform(post("/api/auth/registrar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(invalido)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.erros").isArray());
+
+        verifyNoInteractions(usuarioService);
+    }
 }

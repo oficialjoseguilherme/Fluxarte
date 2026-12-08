@@ -230,4 +230,26 @@ class RecomendacaoServiceTest extends AbstractServiceTest {
         var atualizadas = service.gerarResponsesParaUsuario(usuario.getId());
         assertEquals(2, atualizadas.size());
     }
+
+    @Test
+    void naoDeveDuplicarPrateleiraEmSintoniaQuandoUmUnicoAlgoritmoCobreTodasAsRecomendacoes() {
+        GeneroObra documentario = generoRepository.saveAndFlush(
+                GeneroObra.builder().nome(NomeGenero.DOCUMENTARIO).build());
+        Usuario usuario = salvarUsuario("home-sem-duplicacao@teste.com");
+
+        ObraAudiovisual assistida = salvarObra("Base Historico");
+        assistida.getGeneros().add(documentario);
+        obraRepository.saveAndFlush(assistida);
+        MidiaStreaming midia = salvarMidia(assistida, TipoMidia.PRINCIPAL);
+        historicoService.registrar(usuario.getId(), new HistoricoVisualizacaoRequest(midia.getId(), 120, true));
+
+        ObraAudiovisual candidata = salvarObra("Unica Recomendada Historico");
+        candidata.getGeneros().add(documentario);
+        obraRepository.saveAndFlush(candidata);
+
+        var home = service.obterHome(usuario.getId());
+
+        assertEquals(1, home.prateleiras().size());
+        assertEquals("porque-voce-assistiu", home.prateleiras().get(0).id());
+    }
 }

@@ -10,6 +10,7 @@ import br.labprog.fluxarte.security.JwtService;
 import br.labprog.fluxarte.service.AuthService;
 import br.labprog.fluxarte.service.AuthService.SessaoAutenticada;
 import br.labprog.fluxarte.service.UsuarioService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -40,7 +41,7 @@ public class AuthController {
     private final UsuarioService usuarioService;
 
     @PostMapping("/registrar")
-    public ResponseEntity<UsuarioResponse> registrar(@RequestBody RegistroRequest request) {
+    public ResponseEntity<UsuarioResponse> registrar(@RequestBody @Valid RegistroRequest request) {
         UsuarioResponse usuario = usuarioService.cadastrarAuth(
                 request.nome(), request.email(), request.senha(), request.dataNascimento(), request.tipoUsuario()
         );
