@@ -5,6 +5,7 @@ import br.labprog.fluxarte.dto.request.RefreshTokenRequest;
 import br.labprog.fluxarte.dto.response.LoginResponse;
 import br.labprog.fluxarte.model.RefreshToken;
 import br.labprog.fluxarte.model.Usuario;
+import br.labprog.fluxarte.model.enums.TipoUsuario;
 import br.labprog.fluxarte.repository.RefreshTokenRepository;
 import br.labprog.fluxarte.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
@@ -69,14 +70,33 @@ public class AuthService {
         );
     }
 
+    public record SessaoAutenticada(
+            UUID usuarioId,
+            String email,
+            TipoUsuario tipoUsuario,
+            String refreshToken,
+            LocalDateTime expiraEm
+    ) {}
+
     @Transactional
-    public RefreshToken login(String email, String senha) {
-        return autenticar(email, senha);
+    public SessaoAutenticada login(String email, String senha) {
+        return paraSessaoAutenticada(autenticar(email, senha));
     }
 
     @Transactional
-    public RefreshToken renovar(String tokenValor) {
-        return rotacionar(tokenValor);
+    public SessaoAutenticada renovar(String tokenValor) {
+        return paraSessaoAutenticada(rotacionar(tokenValor));
+    }
+
+    private SessaoAutenticada paraSessaoAutenticada(RefreshToken token) {
+        Usuario usuario = token.getUsuario();
+        return new SessaoAutenticada(
+                usuario.getId(),
+                usuario.getEmail(),
+                usuario.getTipoUsuario(),
+                token.getToken(),
+                token.getExpiraEm()
+        );
     }
 
     @Transactional

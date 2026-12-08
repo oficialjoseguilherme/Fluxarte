@@ -8,9 +8,11 @@ import br.labprog.fluxarte.model.Recomendacao;
 import br.labprog.fluxarte.model.Usuario;
 import br.labprog.fluxarte.model.enums.AlgoritmoRecomendacao;
 import br.labprog.fluxarte.model.enums.NomeGenero;
+import br.labprog.fluxarte.model.enums.StatusAprovacao;
 import br.labprog.fluxarte.model.enums.TipoUsuario;
 import br.labprog.fluxarte.repository.GeneroObraRepository;
 import br.labprog.fluxarte.repository.RecomendacaoRepository;
+import br.labprog.fluxarte.repository.SolicitacaoProdutorRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -33,6 +35,7 @@ class UsuarioServiceTest extends AbstractServiceTest {
     @Autowired PasswordEncoder passwordEncoder;
     @Autowired GeneroObraRepository generoRepository;
     @Autowired RecomendacaoRepository recomendacaoRepository;
+    @Autowired SolicitacaoProdutorRepository solicitacaoProdutorRepository;
 
     @Test
     void deveCadastrarUsuarioComSenhaCodificadaEValoresPadrao() {
@@ -209,5 +212,25 @@ class UsuarioServiceTest extends AbstractServiceTest {
         service.atualizarObrasInteresse(usuario.getId(), Set.of(obra.getId()));
         flushAndClear();
         assertTrue(recomendacaoRepository.findByUsuarioIdOrderByScoreDesc(usuario.getId()).isEmpty());
+    }
+
+    @Test
+    void deveCadastrarProdutorComoEspectadorComSolicitacaoPendenteNaFila() {
+        var authResp = service.cadastrarAuth(
+                "Produtor Novo",
+                "produtor.fila@teste.com",
+                "senha123",
+                LocalDate.of(1992, 8, 10),
+                TipoUsuario.PRODUTOR
+        );
+        flushAndClear();
+
+        assertEquals(TipoUsuario.ESPECTADOR, authResp.tipoUsuario());
+        Usuario salvo = usuarioRepository.findById(authResp.id()).orElseThrow();
+        assertEquals(TipoUsuario.ESPECTADOR, salvo.getTipoUsuario());
+
+        var solicitacao = solicitacaoProdutorRepository.findFirstByUsuarioIdOrderBySolicitadoEmDesc(authResp.id())
+                .orElseThrow();
+        assertEquals(StatusAprovacao.PENDENTE, solicitacao.getStatus());
     }
 }

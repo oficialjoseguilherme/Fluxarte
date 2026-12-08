@@ -112,6 +112,20 @@ public class RecomendacaoService {
     }
 
     @Transactional
+    public List<RecomendacaoResponse> obterOuGerarResponses(UUID usuarioId) {
+        return obterOuGerarRecomendacoes(usuarioId).stream()
+                .map(recomendacaoMapper::toResponse)
+                .toList();
+    }
+
+    @Transactional
+    public List<RecomendacaoResponse> gerarResponsesParaUsuario(UUID usuarioId) {
+        return gerarParaUsuario(usuarioId).stream()
+                .map(recomendacaoMapper::toResponse)
+                .toList();
+    }
+
+    @Transactional
     public RecomendacaoHomeResponse obterHome(UUID usuarioId) {
         List<Recomendacao> recomendacoes = obterOuGerarRecomendacoes(usuarioId);
         if (recomendacoes.isEmpty()) {

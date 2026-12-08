@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Obra } from '../types/catalog'
 import {
+  buscarEstadoUsuario,
   concluirOnboarding,
   listarEstadosDisponiveis,
   listarGenerosDisponiveis,
@@ -16,7 +17,7 @@ interface ModalOnboardingProps {
 }
 
 export default function ModalOnboarding({ accessToken, obras, onConcluido }: ModalOnboardingProps) {
-  const [estado, setEstado] = useState('MA')
+  const [estado, setEstado] = useState('')
   const [estadosDisponiveis, setEstadosDisponiveis] = useState<EstadoItem[]>([])
   const [generosDisponiveis, setGenerosDisponiveis] = useState<GeneroItem[]>([])
   const [generosSelecionados, setGenerosSelecionados] = useState<Set<string>>(new Set())
@@ -25,13 +26,18 @@ export default function ModalOnboarding({ accessToken, obras, onConcluido }: Mod
   const [erro, setErro] = useState<string | null>(null)
 
   useEffect(() => {
+    let ativo = true
     void Promise.all([
       listarGenerosDisponiveis(accessToken),
       listarEstadosDisponiveis(accessToken),
-    ]).then(([generos, estados]) => {
+      buscarEstadoUsuario(accessToken),
+    ]).then(([generos, estados, estadoAtual]) => {
+      if (!ativo) return
       setGenerosDisponiveis(generos)
       setEstadosDisponiveis(estados)
+      if (estadoAtual) setEstado(estadoAtual)
     })
+    return () => { ativo = false }
   }, [accessToken])
 
   function alternarGenero(id: string) {
@@ -53,7 +59,7 @@ export default function ModalOnboarding({ accessToken, obras, onConcluido }: Mod
   }
 
   async function concluir() {
-    if (filmesSelecionados.size < 3 || salvando) return
+    if (!estado || filmesSelecionados.size < 3 || salvando) return
     setSalvando(true)
     setErro(null)
     try {
@@ -92,6 +98,9 @@ export default function ModalOnboarding({ accessToken, obras, onConcluido }: Mod
             onChange={e => setEstado(e.target.value)}
             className="mt-2 w-full max-w-xs rounded-lg border border-neutral-700 bg-neutral-800 px-4 py-2.5 text-sm text-white focus:border-red-600 focus:outline-none"
           >
+            <option value="" disabled>
+              Selecione seu estado
+            </option>
             {estadosDisponiveis.map(uf => (
               <option key={uf.sigla} value={uf.sigla}>
                 {uf.sigla} - {uf.nome}
@@ -186,7 +195,7 @@ export default function ModalOnboarding({ accessToken, obras, onConcluido }: Mod
         {erro && <p role="alert" className="mt-6 text-sm text-red-300">{erro}</p>}
 
         <footer className="mt-8 flex items-center justify-end gap-3 border-t border-neutral-800 pt-5">
-          <Button onClick={concluir} disabled={filmesSelecionados.size < 3 || salvando}>
+          <Button onClick={concluir} disabled={!estado || filmesSelecionados.size < 3 || salvando}>
             {salvando ? 'Personalizando catálogo' : 'Concluir e Começar a Assistir'}
           </Button>
         </footer>

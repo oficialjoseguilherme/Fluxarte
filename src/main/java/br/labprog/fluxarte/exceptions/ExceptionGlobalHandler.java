@@ -12,7 +12,10 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Instant;
 import java.util.NoSuchElementException;
@@ -187,6 +190,32 @@ public class ExceptionGlobalHandler {
         erro.setMensagem(excecao.getMessage() != null && !excecao.getMessage().isBlank()
                 ? excecao.getMessage()
                 : "Parâmetros informados são inválidos");
+        erro.setCaminho(requisicao.getRequestURI());
+        return ResponseEntity.status(status).body(erro);
+    }
+
+    @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
+    public ResponseEntity<ErroPadrao> rotaNaoEncontrada(Exception excecao,
+            HttpServletRequest requisicao) {
+        HttpStatus status = HttpStatus.NOT_FOUND;
+        ErroPadrao erro = new ErroPadrao();
+        erro.setMomento(Instant.now());
+        erro.setStatus(status.value());
+        erro.setErro("Recurso não encontrado");
+        erro.setMensagem("O endpoint ou recurso solicitado não foi encontrado");
+        erro.setCaminho(requisicao.getRequestURI());
+        return ResponseEntity.status(status).body(erro);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErroPadrao> metodoNaoPermitido(HttpRequestMethodNotSupportedException excecao,
+            HttpServletRequest requisicao) {
+        HttpStatus status = HttpStatus.METHOD_NOT_ALLOWED;
+        ErroPadrao erro = new ErroPadrao();
+        erro.setMomento(Instant.now());
+        erro.setStatus(status.value());
+        erro.setErro("Método não permitido");
+        erro.setMensagem("Método HTTP não suportado para este endpoint");
         erro.setCaminho(requisicao.getRequestURI());
         return ResponseEntity.status(status).body(erro);
     }

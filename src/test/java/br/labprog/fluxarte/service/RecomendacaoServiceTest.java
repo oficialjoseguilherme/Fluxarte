@@ -222,5 +222,12 @@ class RecomendacaoServiceTest extends AbstractServiceTest {
 
         var regeneradas = service.obterOuGerarRecomendacoes(usuario.getId());
         assertEquals(2, regeneradas.size());
+
+        var responses = service.obterOuGerarResponses(usuario.getId());
+        assertEquals(2, responses.size());
+        assertNotNull(responses.get(0).tituloObra());
+
+        var atualizadas = service.gerarResponsesParaUsuario(usuario.getId());
+        assertEquals(2, atualizadas.size());
     }
 }

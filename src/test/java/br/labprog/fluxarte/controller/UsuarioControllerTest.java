@@ -3,7 +3,6 @@ package br.labprog.fluxarte.controller;
 import br.labprog.fluxarte.dto.request.AtualizarPerfilRequest;
 import br.labprog.fluxarte.dto.response.UsuarioResponse;
 import br.labprog.fluxarte.exceptions.ExceptionGlobalHandler;
-import br.labprog.fluxarte.model.Usuario;
 import br.labprog.fluxarte.model.enums.TipoUsuario;
 import br.labprog.fluxarte.service.UsuarioService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -41,7 +40,7 @@ class UsuarioControllerTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
-    private Usuario usuarioTeste;
+    private UsuarioResponse usuarioTeste;
     private UUID usuarioId;
 
     @BeforeEach
@@ -51,21 +50,21 @@ class UsuarioControllerTest {
                 .build();
 
         usuarioId = UUID.randomUUID();
-        usuarioTeste = Usuario.builder()
-                .id(usuarioId)
-                .nome("Maria Silva")
-                .email("maria@fluxarte.com")
-                .nomeExibicao("Maria")
-                .dataNascimento(LocalDate.of(1995, 5, 20))
-                .aceitaConteudoAdulto(true)
-                .tipoUsuario(TipoUsuario.ESPECTADOR)
-                .ativo(true)
-                .build();
+        usuarioTeste = new UsuarioResponse(
+                usuarioId,
+                "Maria Silva",
+                "maria@fluxarte.com",
+                "Maria",
+                LocalDate.of(1995, 5, 20),
+                true,
+                TipoUsuario.ESPECTADOR,
+                true
+        );
     }
 
     @Test
     void deveRetornarPerfilCompletoDoUsuarioAutenticado() throws Exception {
-        when(usuarioService.buscarEntidadePorId(usuarioId)).thenReturn(usuarioTeste);
+        when(usuarioService.buscarPorId(usuarioId)).thenReturn(usuarioTeste);
 
         var auth = new UsernamePasswordAuthenticationToken(usuarioId, null, Collections.emptyList());
 
@@ -78,7 +77,7 @@ class UsuarioControllerTest {
                 .andExpect(jsonPath("$.tipoUsuario").value("ESPECTADOR"))
                 .andExpect(jsonPath("$.ativo").value(true));
 
-        verify(usuarioService).buscarEntidadePorId(usuarioId);
+        verify(usuarioService).buscarPorId(usuarioId);
     }
 
     @Test

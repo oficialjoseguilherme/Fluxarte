@@ -1,5 +1,8 @@
 import type { Obra } from '../types/catalog'
 import { fetchAutenticado } from './httpClient'
+import type { ObraCadastradaResponse, SolicitacaoProdutorResponse, StatusAprovacao } from './produtorApi'
+
+export type { StatusAprovacao }
 
 export interface ObraAdmin {
   obra: Obra
@@ -25,6 +28,27 @@ export interface ResultadosAdmin<T> {
   totalPaginas: number
 }
 
+export type SolicitacaoProdutorAdmin = SolicitacaoProdutorResponse
+export type ObraAprovacaoAdmin = ObraCadastradaResponse
+
+interface ErroRespostaAdmin {
+  mensagem?: unknown
+  erros?: Array<{ mensagem?: unknown }>
+}
+
+function extrairMensagemErroAdmin(dados: ErroRespostaAdmin | null): string {
+  if (Array.isArray(dados?.erros) && dados.erros.length > 0) {
+    const mensagens = dados.erros
+      .map(item => (typeof item?.mensagem === 'string' ? item.mensagem.trim() : ''))
+      .filter(Boolean)
+    if (mensagens.length > 0) return mensagens.join(' ')
+  }
+  if (typeof dados?.mensagem === 'string' && dados.mensagem.trim()) {
+    return dados.mensagem.trim()
+  }
+  return 'Não foi possível concluir a operação.'
+}
+
 export async function requisitarAdmin<T>(token: string, caminho: string, opcoes: RequestInit = {}): Promise<T> {
   const headers = new Headers(opcoes.headers)
   if (opcoes.body && !headers.has('Content-Type')) {
@@ -38,9 +62,67 @@ export async function requisitarAdmin<T>(token: string, caminho: string, opcoes:
   if (response.status === 403 || response.status === 401) {
     throw new Error('O acesso administrativo não está disponível para esta sessão.')
   }
-  const dados = await response.json().catch(() => null)
+  const dados = (await response.json().catch(() => null)) as (T & ErroRespostaAdmin) | null
   if (!response.ok) {
-    throw new Error(typeof dados?.mensagem === 'string' ? dados.mensagem : 'Não foi possível concluir a operação.')
+    throw new Error(extrairMensagemErroAdmin(dados))
   }
   return dados as T
+}
+
+export function listarSolicitacoesProdutores(
+  token: string,
+  status: StatusAprovacao = 'PENDENTE',
+  signal?: AbortSignal,
+): Promise<SolicitacaoProdutorAdmin[]> {
+  const query = new URLSearchParams({ status })
+  return requisitarAdmin<SolicitacaoProdutorAdmin[]>(token, `aprovacoes/produtores?${query}`, { signal })
+}
+
+export function aprovarSolicitacaoProdutor(
+  token: string,
+  id: number,
+): Promise<SolicitacaoProdutorAdmin> {
+  return requisitarAdmin<SolicitacaoProdutorAdmin>(token, `aprovacoes/produtores/${id}/aprovar`, {
+    method: 'POST',
+  })
+}
+
+export function rejeitarSolicitacaoProdutor(
+  token: string,
+  id: number,
+  motivoRejeicao: string,
+): Promise<SolicitacaoProdutorAdmin> {
+  return requisitarAdmin<SolicitacaoProdutorAdmin>(token, `aprovacoes/produtores/${id}/rejeitar`, {
+    method: 'POST',
+    body: JSON.stringify({ motivoRejeicao: motivoRejeicao.trim() }),
+  })
+}
+
+export function listarObrasAprovacao(
+  token: string,
+  status: StatusAprovacao = 'PENDENTE',
+  signal?: AbortSignal,
+): Promise<ObraAprovacaoAdmin[]> {
+  const query = new URLSearchParams({ status })
+  return requisitarAdmin<ObraAprovacaoAdmin[]>(token, `aprovacoes/obras?${query}`, { signal })
+}
+
+export function aprovarObraAdmin(
+  token: string,
+  obraId: number,
+): Promise<ObraAprovacaoAdmin> {
+  return requisitarAdmin<ObraAprovacaoAdmin>(token, `aprovacoes/obras/${obraId}/aprovar`, {
+    method: 'POST',
+  })
+}
+
+export function rejeitarObraAdmin(
+  token: string,
+  obraId: number,
+  motivoRejeicao: string,
+): Promise<ObraAprovacaoAdmin> {
+  return requisitarAdmin<ObraAprovacaoAdmin>(token, `aprovacoes/obras/${obraId}/rejeitar`, {
+    method: 'POST',
+    body: JSON.stringify({ motivoRejeicao: motivoRejeicao.trim() }),
+  })
 }

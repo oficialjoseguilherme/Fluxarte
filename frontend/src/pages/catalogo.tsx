@@ -27,27 +27,43 @@ export default function CatalogoPage() {
   const tituloId = useId()
   const obraId = Number(searchParams.get('obra'))
   const obraSelecionada = useMemo(() => obras.find(obra => obra.id === obraId) ?? null, [obras, obraId])
-  const [precisaOnboarding, setPrecisaOnboarding] = useState(false)
+  const [onboardingEstado, setOnboardingEstado] = useState<{ token: string; precisa: boolean } | null>(null)
+
+  const verificandoOnboarding = Boolean(accessToken) && onboardingEstado?.token !== accessToken
+  const precisaOnboarding = Boolean(accessToken) && onboardingEstado !== null && onboardingEstado.token === accessToken && onboardingEstado.precisa
 
   useEffect(() => {
     if (obraEmRevisao) window.scrollTo(0, 0)
   }, [obraEmRevisao])
 
   useEffect(() => {
-    if (temAcesso) void carregarCatalogo()
-  }, [temAcesso])
+    if (!temAcesso) return
 
-  useEffect(() => {
-    if (!accessToken) return
+    let ativo = true
+
+    if (!accessToken) {
+      void carregarCatalogo({ forcar: true, incluirRecomendacoes: false })
+      return () => { ativo = false }
+    }
+
     void Promise.all([
       listarGenerosPreferidos(accessToken),
       listarObrasInteresse(accessToken),
-    ]).then(([generos, obrasInteresse]) => {
-      if (generos.length === 0 && obrasInteresse.length === 0) {
-        setPrecisaOnboarding(true)
-      }
-    })
-  }, [accessToken])
+    ])
+      .then(([generos, obrasInteresse]) => {
+        if (!ativo) return
+        const precisa = generos.length === 0 && obrasInteresse.length === 0
+        setOnboardingEstado({ token: accessToken, precisa })
+        void carregarCatalogo({ forcar: true, incluirRecomendacoes: !precisa })
+      })
+      .catch(() => {
+        if (!ativo) return
+        setOnboardingEstado({ token: accessToken, precisa: false })
+        void carregarCatalogo({ forcar: true })
+      })
+
+    return () => { ativo = false }
+  }, [temAcesso, accessToken])
 
   if (!temAcesso) return <Navigate to="/login" replace />
 
@@ -64,7 +80,7 @@ export default function CatalogoPage() {
         onClick={() => void navigate({ pathname: location.pathname, search: location.search, hash: location.hash },
           { replace: true, state: null, preventScrollReset: true })}>×</button>
     </div>}
-    {carregando ? <CatalogoSkeleton /> : erro ? <CatalogoErro mensagem={erro} onRetry={() => void carregarCatalogo()} /> : <>
+    {verificandoOnboarding || carregando ? <CatalogoSkeleton /> : erro ? <CatalogoErro mensagem={erro} onRetry={() => void carregarCatalogo({ forcar: true, incluirRecomendacoes: !precisaOnboarding })} /> : <>
       {destaque ? <ObraDestaque item={destaque} /> : <h1 className="px-4 pb-10 pt-32 text-4xl font-bold sm:px-8">Acervo Uirá</h1>}
       {obras.length > 0 ? <ObraRowList sections={sections} overlap={!!destaque} /> : <p role="status" className="px-4 pb-20 text-neutral-400 sm:px-8">Nenhuma obra disponível no catálogo.</p>}
     </>}
@@ -72,14 +88,14 @@ export default function CatalogoPage() {
       {obraSelecionada && <><ObraModalHero obra={obraSelecionada} tituloId={tituloId} /><ObraInfo obra={obraSelecionada} /></>}
     </ObraModal>
     {precisaOnboarding && accessToken && obras.length > 0 && (
-        <ModalOnboarding
-            accessToken={accessToken}
-            obras={obras}
-            onConcluido={() => {
-              setPrecisaOnboarding(false)
-              void carregarCatalogo()
-            }}
-        />
+      <ModalOnboarding
+        accessToken={accessToken}
+        obras={obras}
+        onConcluido={() => {
+          setOnboardingEstado({ token: accessToken, precisa: false })
+          void carregarCatalogo({ forcar: true, incluirRecomendacoes: true })
+        }}
+      />
     )}
   </>
 }

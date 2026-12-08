@@ -93,6 +93,9 @@ export default function CadastroPage() {
                   </label>
                 ))}
               </div>
+              <p className="mt-1.5 text-xs text-gray-400">
+                Perfis de produtor passam por aprovação administrativa; enquanto aguardam, o acesso funciona como espectador.
+              </p>
             </fieldset>
             {erro && <p role="alert" className="text-red-500 text-sm mt-2">{erro}</p>}
             <Button type="submit" size="form" fullWidth disabled={enviando}>

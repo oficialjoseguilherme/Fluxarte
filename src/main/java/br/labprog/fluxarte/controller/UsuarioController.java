@@ -7,7 +7,6 @@ import br.labprog.fluxarte.dto.request.ConcluirOnboardingRequest;
 import br.labprog.fluxarte.dto.response.GenerosPreferidosResponse;
 import br.labprog.fluxarte.dto.response.ObrasInteresseResponse;
 import br.labprog.fluxarte.dto.response.UsuarioResponse;
-import br.labprog.fluxarte.model.Usuario;
 import br.labprog.fluxarte.model.enums.NomeGenero;
 import br.labprog.fluxarte.service.UsuarioService;
 import jakarta.validation.Valid;
@@ -29,8 +28,7 @@ public class UsuarioController {
     @GetMapping("/me")
     public ResponseEntity<UsuarioResponse> me(Authentication authentication) {
         UUID usuarioId = (UUID) authentication.getPrincipal();
-        Usuario usuario = usuarioService.buscarEntidadePorId(usuarioId);
-        return ResponseEntity.ok(mapearParaResponseCompleto(usuario));
+        return ResponseEntity.ok(usuarioService.buscarPorId(usuarioId));
     }
 
     @PutMapping("/me")
@@ -90,19 +88,5 @@ public class UsuarioController {
         UUID usuarioId = (UUID) authentication.getPrincipal();
         usuarioService.desativar(usuarioId);
         return ResponseEntity.noContent().build();
-    }
-
-    private UsuarioResponse mapearParaResponseCompleto(Usuario usuario) {
-        return new UsuarioResponse(
-                usuario.getId(),
-                usuario.getNome(),
-                usuario.getEmail(),
-                usuario.getNomeExibicao(),
-                usuario.getDataNascimento(),
-                usuario.getAceitaConteudoAdulto(),
-                usuario.getTipoUsuario(),
-                usuario.getAtivo(),
-                usuario.getEstado()
-        );
     }
 }

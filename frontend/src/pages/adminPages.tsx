@@ -1,6 +1,20 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useOutletContext } from 'react-router'
-import { requisitarAdmin, type ObraAdmin, type ResultadosAdmin, type UsuarioAdmin } from '../apis/adminApi'
+import {
+  aprovarObraAdmin,
+  aprovarSolicitacaoProdutor,
+  listarObrasAprovacao,
+  listarSolicitacoesProdutores,
+  rejeitarObraAdmin,
+  rejeitarSolicitacaoProdutor,
+  requisitarAdmin,
+  type ObraAdmin,
+  type ObraAprovacaoAdmin,
+  type ResultadosAdmin,
+  type SolicitacaoProdutorAdmin,
+  type StatusAprovacao,
+  type UsuarioAdmin,
+} from '../apis/adminApi'
 import { listarGenerosDisponiveis, type GeneroItem } from '../apis/recomendacaoapi'
 import Button from '../components/button'
 import FormField from '../components/formField'
@@ -11,28 +25,421 @@ const grade = 'grid gap-4 sm:grid-cols-2'
 const erroPadrao = 'Não foi possível concluir a operação.'
 const mensagemErro = (erro: unknown) => erro instanceof Error ? erro.message : erroPadrao
 
-interface ItemDemo { nome: string; descricao: string }
+const STATUS_FILTROS: ReadonlyArray<{ valor: StatusAprovacao; rotulo: string }> = [
+  { valor: 'PENDENTE', rotulo: 'Pendentes' },
+  { valor: 'APROVADO', rotulo: 'Aprovadas' },
+  { valor: 'REJEITADO', rotulo: 'Rejeitadas' },
+]
 
-function PreviaFila({ titulo, exemplos }: { titulo: string; exemplos: ItemDemo[] }) {
-  const [decisoes, setDecisoes] = useState<Record<string,string>>({})
-  return <section className={painel}>
-    <div className="flex flex-wrap items-baseline gap-3">
-      <h2 className="text-xl font-bold">{titulo}</h2>
-      <span className="rounded-full bg-(--uira-secondary) px-2 py-1 text-xs">Prévia</span>
-    </div>
-    <p className="mt-2 text-sm text-(--uira-text-muted)">Exemplos fictícios para testar a revisão. As decisões desta prévia não são gravadas.</p>
-    <ul className="mt-3 divide-y divide-(--uira-ghost-border)">
-      {exemplos.map(item => <li key={item.nome} className="flex flex-wrap items-center justify-between gap-2 py-3">
-        <div><p className="font-semibold">{item.nome}</p><p className="text-sm text-(--uira-text-muted)">{item.descricao}</p></div>
-        {decisoes[item.nome] ? <p role="status" className="text-sm font-semibold">{decisoes[item.nome]}</p> :
-          <div className="flex flex-wrap gap-2">
-            {['Aprovar','Rejeitar'].map(acao => <Button key={acao} size="form" variant={acao === 'Aprovar' ? 'primary' : 'ghost'}
-              aria-label={`${acao} ${item.nome}`}
-              onClick={() => setDecisoes(anteriores => ({ ...anteriores, [item.nome]: acao === 'Aprovar' ? 'Aprovação simulada' : 'Rejeição simulada' }))}>{acao}</Button>)}
-          </div>}
-      </li>)}
-    </ul>
-  </section>
+function formatarDataHora(iso: string | null): string | null {
+  if (!iso) return null
+  const data = new Date(iso)
+  if (Number.isNaN(data.getTime())) return null
+  return data.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+}
+
+function FormularioRejeicao({
+  identificador,
+  rotuloAlvo,
+  ocupado,
+  onConfirmar,
+  onCancelar,
+}: {
+  identificador: string
+  rotuloAlvo: string
+  ocupado: boolean
+  onConfirmar: (motivoRejeicao: string) => Promise<void>
+  onCancelar: () => void
+}) {
+  const [motivo, setMotivo] = useState('')
+  const [erroLocal, setErroLocal] = useState('')
+
+  function enviar(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const limpo = motivo.trim()
+    if (!limpo) {
+      setErroLocal('Informe o motivo da rejeição.')
+      return
+    }
+    setErroLocal('')
+    void onConfirmar(limpo)
+  }
+
+  return (
+    <form onSubmit={enviar} className="mt-3 space-y-2 rounded-lg border border-(--uira-ghost-border) bg-(--uira-bg)/40 p-3">
+      <label htmlFor={identificador} className="block text-sm font-medium text-(--uira-label)">
+        Motivo da rejeição para {rotuloAlvo}
+      </label>
+      <textarea
+        id={identificador}
+        name="motivoRejeicao"
+        rows={2}
+        value={motivo}
+        onChange={event => {
+          setMotivo(event.target.value)
+          if (erroLocal) setErroLocal('')
+        }}
+        placeholder="Descreva o motivo da rejeição…"
+        required
+        className={campo}
+      />
+      {erroLocal && <p role="alert" className="text-xs text-red-300">{erroLocal}</p>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" size="form" disabled={ocupado}>Confirmar rejeição</Button>
+        <Button type="button" variant="ghost" size="form" disabled={ocupado} onClick={onCancelar}>Cancelar</Button>
+      </div>
+    </form>
+  )
+}
+
+function FilaAprovacaoObras({ onAtualizado }: { onAtualizado: () => void }) {
+  const token = useOutletContext<string>()
+  const [status, setStatus] = useState<StatusAprovacao>('PENDENTE')
+  const [versao, setVersao] = useState(0)
+  const [itens, setItens] = useState<ObraAprovacaoAdmin[]>([])
+  const [chaveConcluida, setChaveConcluida] = useState('')
+  const [ocupadoId, setOcupadoId] = useState<number | null>(null)
+  const [rejeitandoId, setRejeitandoId] = useState<number | null>(null)
+  const [erro, setErro] = useState('')
+  const [mensagem, setMensagem] = useState('')
+
+  const chaveCarregamento = `obras-aprovacao:${status}:${versao}`
+  const carregando = chaveConcluida !== chaveCarregamento
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void listarObrasAprovacao(token, status, controller.signal)
+      .then(lista => {
+        if (!controller.signal.aborted) {
+          setItens(lista)
+          setErro('')
+        }
+      })
+      .catch(falha => {
+        if (!controller.signal.aborted) {
+          setItens([])
+          setErro(mensagemErro(falha))
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setChaveConcluida(chaveCarregamento)
+      })
+    return () => controller.abort()
+  }, [token, status, versao, chaveCarregamento])
+
+  async function aprovar(obra: ObraAprovacaoAdmin) {
+    setOcupadoId(obra.id)
+    setErro('')
+    setMensagem('')
+    try {
+      await aprovarObraAdmin(token, obra.id)
+      setRejeitandoId(null)
+      setMensagem(`Obra "${obra.titulo}" aprovada e publicada no catálogo.`)
+      setVersao(v => v + 1)
+      onAtualizado()
+    } catch (falha) {
+      setErro(mensagemErro(falha))
+    } finally {
+      setOcupadoId(null)
+    }
+  }
+
+  async function rejeitar(obra: ObraAprovacaoAdmin, motivoRejeicao: string) {
+    setOcupadoId(obra.id)
+    setErro('')
+    setMensagem('')
+    try {
+      await rejeitarObraAdmin(token, obra.id, motivoRejeicao)
+      setRejeitandoId(null)
+      setMensagem(`Obra "${obra.titulo}" rejeitada.`)
+      setVersao(v => v + 1)
+      onAtualizado()
+    } catch (falha) {
+      setErro(mensagemErro(falha))
+    } finally {
+      setOcupadoId(null)
+    }
+  }
+
+  return (
+    <section className={painel}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-bold">Fila de aprovação de obras</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          {STATUS_FILTROS.map(filtro => (
+            <Button
+              key={filtro.valor}
+              type="button"
+              size="form"
+              variant={status === filtro.valor ? 'primary' : 'secondary'}
+              disabled={ocupadoId !== null}
+              onClick={() => {
+                setStatus(filtro.valor)
+                setRejeitandoId(null)
+                setMensagem('')
+                setErro('')
+              }}
+            >
+              {filtro.rotulo}
+            </Button>
+          ))}
+          <Button
+            type="button"
+            size="form"
+            variant="ghost"
+            disabled={ocupadoId !== null}
+            onClick={() => setVersao(v => v + 1)}
+          >
+            Atualizar
+          </Button>
+        </div>
+      </div>
+
+      {mensagem && <p role="status" className="mt-3 text-sm text-green-300">{mensagem}</p>}
+      {erro && <p role="alert" className="mt-3 text-sm text-red-300">{erro}</p>}
+
+      {carregando ? (
+        <p role="status" className="mt-4 text-sm">Carregando fila de obras…</p>
+      ) : itens.length > 0 ? (
+        <ul className="mt-4 divide-y divide-(--uira-ghost-border)">
+          {itens.map(obra => {
+            const detalhes = [obra.diretor, obra.anoProducao, obra.classificacaoIndicativa].filter(Boolean).join(' · ')
+            const ocupado = ocupadoId === obra.id
+            return (
+              <li key={obra.id} className="py-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="break-words font-semibold">{obra.titulo}</p>
+                    {detalhes && <p className="break-words text-sm text-(--uira-text-muted)">{detalhes}</p>}
+                    {obra.sinopse && (
+                      <p className="line-clamp-2 text-sm text-(--uira-text-muted)">{obra.sinopse}</p>
+                    )}
+                  </div>
+                  {status === 'PENDENTE' && (
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        size="form"
+                        disabled={ocupadoId !== null}
+                        aria-label={`Aprovar ${obra.titulo}`}
+                        onClick={() => void aprovar(obra)}
+                      >
+                        {ocupado ? 'Processando…' : 'Aprovar'}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="form"
+                        variant="ghost"
+                        disabled={ocupadoId !== null}
+                        aria-label={`Rejeitar ${obra.titulo}`}
+                        onClick={() => setRejeitandoId(atual => atual === obra.id ? null : obra.id)}
+                      >
+                        Rejeitar
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                {status === 'PENDENTE' && rejeitandoId === obra.id && (
+                  <FormularioRejeicao
+                    identificador={`motivo-rejeicao-obra-${obra.id}`}
+                    rotuloAlvo={obra.titulo}
+                    ocupado={ocupado}
+                    onConfirmar={motivo => rejeitar(obra, motivo)}
+                    onCancelar={() => setRejeitandoId(null)}
+                  />
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <p className="mt-4 text-sm text-(--uira-text-muted)">
+          Nenhuma obra com status {STATUS_FILTROS.find(item => item.valor === status)?.rotulo.toLowerCase()}.
+        </p>
+      )}
+    </section>
+  )
+}
+
+function FilaAprovacaoProdutores({ onAtualizado }: { onAtualizado: () => void }) {
+  const token = useOutletContext<string>()
+  const [status, setStatus] = useState<StatusAprovacao>('PENDENTE')
+  const [versao, setVersao] = useState(0)
+  const [itens, setItens] = useState<SolicitacaoProdutorAdmin[]>([])
+  const [chaveConcluida, setChaveConcluida] = useState('')
+  const [ocupadoId, setOcupadoId] = useState<number | null>(null)
+  const [rejeitandoId, setRejeitandoId] = useState<number | null>(null)
+  const [erro, setErro] = useState('')
+  const [mensagem, setMensagem] = useState('')
+
+  const chaveCarregamento = `produtores-aprovacao:${status}:${versao}`
+  const carregando = chaveConcluida !== chaveCarregamento
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void listarSolicitacoesProdutores(token, status, controller.signal)
+      .then(lista => {
+        if (!controller.signal.aborted) {
+          setItens(lista)
+          setErro('')
+        }
+      })
+      .catch(falha => {
+        if (!controller.signal.aborted) {
+          setItens([])
+          setErro(mensagemErro(falha))
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setChaveConcluida(chaveCarregamento)
+      })
+    return () => controller.abort()
+  }, [token, status, versao, chaveCarregamento])
+
+  async function aprovar(item: SolicitacaoProdutorAdmin) {
+    setOcupadoId(item.id)
+    setErro('')
+    setMensagem('')
+    try {
+      await aprovarSolicitacaoProdutor(token, item.id)
+      setRejeitandoId(null)
+      const nome = item.usuarioNome ?? item.usuarioEmail ?? `#${item.id}`
+      setMensagem(`Solicitação de ${nome} aprovada. Usuário promovido a produtor.`)
+      setVersao(v => v + 1)
+      onAtualizado()
+    } catch (falha) {
+      setErro(mensagemErro(falha))
+    } finally {
+      setOcupadoId(null)
+    }
+  }
+
+  async function rejeitar(item: SolicitacaoProdutorAdmin, motivoRejeicao: string) {
+    setOcupadoId(item.id)
+    setErro('')
+    setMensagem('')
+    try {
+      await rejeitarSolicitacaoProdutor(token, item.id, motivoRejeicao)
+      setRejeitandoId(null)
+      const nome = item.usuarioNome ?? item.usuarioEmail ?? `#${item.id}`
+      setMensagem(`Solicitação de ${nome} rejeitada.`)
+      setVersao(v => v + 1)
+      onAtualizado()
+    } catch (falha) {
+      setErro(mensagemErro(falha))
+    } finally {
+      setOcupadoId(null)
+    }
+  }
+
+  return (
+    <section className={painel}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-bold">Solicitações para produtor</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          {STATUS_FILTROS.map(filtro => (
+            <Button
+              key={filtro.valor}
+              type="button"
+              size="form"
+              variant={status === filtro.valor ? 'primary' : 'secondary'}
+              disabled={ocupadoId !== null}
+              onClick={() => {
+                setStatus(filtro.valor)
+                setRejeitandoId(null)
+                setMensagem('')
+                setErro('')
+              }}
+            >
+              {filtro.rotulo}
+            </Button>
+          ))}
+          <Button
+            type="button"
+            size="form"
+            variant="ghost"
+            disabled={ocupadoId !== null}
+            onClick={() => setVersao(v => v + 1)}
+          >
+            Atualizar
+          </Button>
+        </div>
+      </div>
+
+      {mensagem && <p role="status" className="mt-3 text-sm text-green-300">{mensagem}</p>}
+      {erro && <p role="alert" className="mt-3 text-sm text-red-300">{erro}</p>}
+
+      {carregando ? (
+        <p role="status" className="mt-4 text-sm">Carregando solicitações de produtor…</p>
+      ) : itens.length > 0 ? (
+        <ul className="mt-4 divide-y divide-(--uira-ghost-border)">
+          {itens.map(item => {
+            const nome = item.usuarioNome ?? 'Usuário sem nome'
+            const dataSolicitacao = formatarDataHora(item.solicitadoEm)
+            const resumo = [item.usuarioEmail, dataSolicitacao ? `Solicitado em ${dataSolicitacao}` : null].filter(Boolean).join(' · ')
+            const ocupado = ocupadoId === item.id
+            return (
+              <li key={item.id} className="py-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="break-words font-semibold">{nome}</p>
+                    {resumo && <p className="break-words text-sm text-(--uira-text-muted)">{resumo}</p>}
+                    {item.justificativa && (
+                      <p className="break-words text-sm text-(--uira-text)">
+                        <span className="text-(--uira-text-muted)">Justificativa: </span>
+                        {item.justificativa}
+                      </p>
+                    )}
+                    {item.motivoRejeicao && (
+                      <p className="break-words text-sm text-red-300">
+                        Motivo da rejeição: {item.motivoRejeicao}
+                      </p>
+                    )}
+                  </div>
+                  {status === 'PENDENTE' && (
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        size="form"
+                        disabled={ocupadoId !== null}
+                        aria-label={`Aprovar ${nome}`}
+                        onClick={() => void aprovar(item)}
+                      >
+                        {ocupado ? 'Processando…' : 'Aprovar'}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="form"
+                        variant="ghost"
+                        disabled={ocupadoId !== null}
+                        aria-label={`Rejeitar ${nome}`}
+                        onClick={() => setRejeitandoId(atual => atual === item.id ? null : item.id)}
+                      >
+                        Rejeitar
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                {status === 'PENDENTE' && rejeitandoId === item.id && (
+                  <FormularioRejeicao
+                    identificador={`motivo-rejeicao-produtor-${item.id}`}
+                    rotuloAlvo={nome}
+                    ocupado={ocupado}
+                    onConfirmar={motivo => rejeitar(item, motivo)}
+                    onCancelar={() => setRejeitandoId(null)}
+                  />
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <p className="mt-4 text-sm text-(--uira-text-muted)">
+          Nenhuma solicitação de produtor com status {STATUS_FILTROS.find(item => item.valor === status)?.rotulo.toLowerCase()}.
+        </p>
+      )}
+    </section>
+  )
 }
 
 interface RegistroResumo {
@@ -47,11 +454,12 @@ interface GestaoProps<T> {
   recurso: 'obras' | 'usuarios'
   titulo: string
   rotuloBusca: string
+  gatilhoAtualizacao?: number
   resumir: (registro: T) => RegistroResumo
   editor: (registro: T, salvar: (dados: unknown) => Promise<void>, cancelar: () => void, ocupado: boolean) => ReactNode
 }
 
-function Gestao<T>({ recurso, titulo, rotuloBusca, resumir, editor }: GestaoProps<T>) {
+function Gestao<T>({ recurso, titulo, rotuloBusca, gatilhoAtualizacao = 0, resumir, editor }: GestaoProps<T>) {
   const token = useOutletContext<string>()
   const [consulta, setConsulta] = useState('')
   const [pagina, setPagina] = useState(0)
@@ -63,7 +471,7 @@ function Gestao<T>({ recurso, titulo, rotuloBusca, resumir, editor }: GestaoProp
   const [mensagem, setMensagem] = useState('')
   const [edicao, setEdicao] = useState<T | null>(null)
   const areaEdicao = useRef<HTMLDivElement>(null)
-  const chaveCarregamento = `${recurso}:${consulta}:${pagina}:${versao}`
+  const chaveCarregamento = `${recurso}:${consulta}:${pagina}:${versao}:${gatilhoAtualizacao}`
   const carregando = chaveConcluida !== chaveCarregamento
 
   useEffect(() => {
@@ -78,7 +486,7 @@ function Gestao<T>({ recurso, titulo, rotuloBusca, resumir, editor }: GestaoProp
       .catch(falha => { if (!controller.signal.aborted) { setResultado(null); setErro(mensagemErro(falha)) } })
       .finally(() => { if (!controller.signal.aborted) setChaveConcluida(chaveCarregamento) })
     return () => controller.abort()
-  }, [token, recurso, consulta, pagina, versao, chaveCarregamento])
+  }, [token, recurso, consulta, pagina, versao, gatilhoAtualizacao, chaveCarregamento])
 
   function buscar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -214,7 +622,7 @@ function EditorObra({ registro, salvar, cancelar, ocupado }: {
       <FormField id="admin-obra-estado" name="estadoOrigem" label="UF de origem" defaultValue={registro.estadoOrigem ?? ''} maxLength={2} />
       <label className="space-y-1 text-sm">Classificação indicativa
         <select className={campo} name="classificacaoIndicativa" defaultValue={obra.classificacaoIndicativa ?? 'LIVRE'}>
-          {['LIVRE','DEZ','DOZE','QUATORZE','DEZESSEIS','DEZOITO'].map(valor => <option key={valor}>{valor}</option>)}
+          {['LIVRE', 'DEZ', 'DOZE', 'QUATORZE', 'DEZESSEIS', 'DEZOITO'].map(valor => <option key={valor}>{valor}</option>)}
         </select>
       </label>
       <label className="flex items-center gap-2 text-sm"><input name="disponivel" type="checkbox" defaultChecked={registro.disponivel} /> Disponível para reprodução</label>
@@ -272,15 +680,6 @@ function EditorUsuario({ registro, salvar, cancelar, ocupado }: {
   </form>
 }
 
-const obrasDemo = [
-  { nome: 'Luzes do cais', descricao: 'Curta fictício' },
-  { nome: 'Retratos da feira', descricao: 'Documentário fictício' },
-]
-const produtoresDemo = [
-  { nome: 'Produtora de exemplo', descricao: 'Solicitação fictícia de cadastro' },
-  { nome: 'Coletivo de exemplo', descricao: 'Solicitação fictícia de cadastro' },
-]
-
 export function InicioAdmin() {
   return <>
     <h1 className="text-3xl font-bold">Administração</h1>
@@ -292,29 +691,48 @@ export function InicioAdmin() {
 }
 
 export function GerenciarObras() {
+  const [atualizacaoCatalogo, setAtualizacaoCatalogo] = useState(0)
+
   return <>
     <h1 className="text-3xl font-bold">Gerenciar obras</h1>
-    <PreviaFila titulo="Obras aguardando revisão" exemplos={obrasDemo} />
-    <Gestao<ObraAdmin> recurso="obras" titulo="Obras do catálogo" rotuloBusca="Buscar por título ou direção"
-      resumir={({obra,status}) => ({
-        id: obra.id, nome: obra.titulo, ativo: status === 'ATIVO',
+    <FilaAprovacaoObras onAtualizado={() => setAtualizacaoCatalogo(v => v + 1)} />
+    <Gestao<ObraAdmin>
+      recurso="obras"
+      titulo="Obras do catálogo"
+      rotuloBusca="Buscar por título ou direção"
+      gatilhoAtualizacao={atualizacaoCatalogo}
+      resumir={({ obra, status }) => ({
+        id: obra.id,
+        nome: obra.titulo,
+        ativo: status === 'ATIVO',
         detalhe: [obra.diretor, obra.anoProducao, status === 'ATIVO' ? 'Ativa' : status === 'INATIVO' ? 'Desativada' : 'Rascunho'].filter(Boolean).join(' · '),
       })}
-      editor={(registro,salvar,cancelar,ocupado) =>
-        <EditorObra key={registro.obra.id} {...{registro,salvar,cancelar,ocupado}} />} />
+      editor={(registro, salvar, cancelar, ocupado) =>
+        <EditorObra key={registro.obra.id} {...{ registro, salvar, cancelar, ocupado }} />}
+    />
   </>
 }
 
 export function GerenciarUsuarios() {
+  const [atualizacaoUsuarios, setAtualizacaoUsuarios] = useState(0)
+
   return <>
     <h1 className="text-3xl font-bold">Gerenciar usuários</h1>
-    <PreviaFila titulo="Produtores aguardando aprovação" exemplos={produtoresDemo} />
-    <Gestao<UsuarioAdmin> recurso="usuarios" titulo="Usuários cadastrados" rotuloBusca="Buscar por nome ou e-mail"
+    <FilaAprovacaoProdutores onAtualizado={() => setAtualizacaoUsuarios(v => v + 1)} />
+    <Gestao<UsuarioAdmin>
+      recurso="usuarios"
+      titulo="Usuários cadastrados"
+      rotuloBusca="Buscar por nome ou e-mail"
+      gatilhoAtualizacao={atualizacaoUsuarios}
       resumir={registro => ({
-        id: registro.id, nome: registro.nome, ativo: registro.ativo, protegida: registro.tipoUsuario === 'ADMIN',
+        id: registro.id,
+        nome: registro.nome,
+        ativo: registro.ativo,
+        protegida: registro.tipoUsuario === 'ADMIN',
         detalhe: [registro.email, registro.tipoUsuario, registro.ativo ? 'Ativo' : 'Desativado'].join(' · '),
       })}
-      editor={(registro,salvar,cancelar,ocupado) =>
-        <EditorUsuario key={registro.id} {...{registro,salvar,cancelar,ocupado}} />} />
+      editor={(registro, salvar, cancelar, ocupado) =>
+        <EditorUsuario key={registro.id} {...{ registro, salvar, cancelar, ocupado }} />}
+    />
   </>
 }
