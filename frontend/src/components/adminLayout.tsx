@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { Link, Navigate, NavLink, Outlet } from 'react-router'
 import { authStore } from '../stores/authStore'
 import { ehAdmin } from '../utils/perfilUsuario'
+import BotaoSair from './botaoSair'
 
 export default function AdminLayout() {
   const { tokens } = useSyncExternalStore(authStore.subscribe, authStore.getSnapshot)
@@ -20,6 +21,7 @@ export default function AdminLayout() {
             <NavLink key={rota} to={rota} end className={({isActive}) =>
               `rounded-md px-3 py-2 hover:bg-(--uira-ghost-bg) ${isActive ? 'bg-(--uira-secondary) font-semibold' : ''}`}>{rotulo}</NavLink>)}
         </nav>
+        <BotaoSair className="ml-auto" />
       </div>
     </header>
     <main className="mx-auto max-w-5xl space-y-6 px-5 py-8">

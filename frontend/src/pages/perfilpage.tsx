@@ -18,6 +18,7 @@ import {
 import { authStore } from '../stores/authStore'
 import { ehEspectador } from '../utils/perfilUsuario'
 import Button from '../components/button'
+import BotaoSair from '../components/botaoSair'
 
 interface EstadoSolicitacaoProdutor {
   token: string
@@ -276,6 +277,9 @@ export default function PerfilPage() {
             )}
           </section>
         )}
+        <div className="mt-10 flex justify-end border-t border-(--uira-ghost-border) pt-5">
+          <BotaoSair />
+        </div>
       </div>
     </main>
   )

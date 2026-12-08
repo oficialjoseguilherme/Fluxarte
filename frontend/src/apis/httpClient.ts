@@ -63,8 +63,29 @@ dispatcher.register((action) => {
 })
 
 let renovacaoEmCurso: Promise<TokenResponse | null> | null = null
+let saidaEmCurso: Promise<void> | null = null
+
+function sincronizarSessao<T>(executar: () => Promise<T>): Promise<T> {
+  return typeof navigator !== 'undefined' && navigator.locks
+    ? navigator.locks.request('uira-renovar-sessao', executar)
+    : executar()
+}
+
+export function encerrarSessao(revogar: (refreshToken?: string) => Promise<void>): Promise<void> {
+  if (saidaEmCurso) return saidaEmCurso
+
+  saidaEmCurso = (async () => {
+    await renovacaoEmCurso?.catch(() => null)
+    await sincronizarSessao(() => revogar(authStore.getSnapshot().tokens?.refreshToken))
+    dispatcher.dispatch({ type: 'LOGOUT' })
+  })().finally(() => {
+    saidaEmCurso = null
+  })
+  return saidaEmCurso
+}
 
 export function renovarSessaoSingleFlight(tokenExpirado?: string): Promise<TokenResponse | null> {
+  if (saidaEmCurso) return Promise.resolve(null)
   const atual = authStore.getSnapshot().tokens
   if (tokenExpirado && atual?.accessToken && atual.accessToken !== tokenExpirado) {
     return Promise.resolve(atual)
@@ -101,12 +122,7 @@ export function renovarSessaoSingleFlight(tokenExpirado?: string): Promise<Token
     return null
   }
 
-  const requisicao =
-    typeof navigator !== 'undefined' && navigator.locks
-      ? navigator.locks.request('uira-renovar-sessao', executar)
-      : executar()
-
-  renovacaoEmCurso = requisicao.finally(() => {
+  renovacaoEmCurso = sincronizarSessao(executar).finally(() => {
     renovacaoEmCurso = null
   })
 

@@ -1,6 +1,6 @@
 import { login, logout, register } from '../apis/authapi'
 import type { LoginRequest, registerRequest } from '../apis/authapi'
-import { renovarSessaoSingleFlight } from '../apis/httpClient'
+import { encerrarSessao, renovarSessaoSingleFlight } from '../apis/httpClient'
 import { dispatcher } from '../dispatchers/dispatcher'
 import { authStore } from '../stores/authStore'
 import { cadastroStore } from '../stores/cadastroStore'
@@ -9,15 +9,8 @@ export async function renovarSessao(): Promise<void> {
   await renovarSessaoSingleFlight()
 }
 
-export async function sair(): Promise<void> {
-  const refreshToken = authStore.getSnapshot().tokens?.refreshToken
-  try {
-    await logout(refreshToken)
-  } catch {
-    // Garante limpeza local mesmo se a chamada falhar.
-  } finally {
-    dispatcher.dispatch({ type: 'LOGOUT' })
-  }
+export function sair(): Promise<void> {
+  return encerrarSessao(logout)
 }
 
 export async function entrar(dados: LoginRequest): Promise<void> {
