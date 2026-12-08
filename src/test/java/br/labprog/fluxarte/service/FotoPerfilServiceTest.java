@@ -20,7 +20,7 @@ class FotoPerfilServiceTest {
 
     @Test
     void salvaFotoPorContaESubstituiAAnteriorSomenteQuandoValida() throws IOException {
-        var servico = new FotoPerfilService(diretorio);
+        var servico = new FotoPerfilService(diretorio, new ArmazenamentoR2("", "", "", ""));
         UUID conta = UUID.randomUUID();
         UUID outraConta = UUID.randomUUID();
         servico.salvar(conta, imagem(600));

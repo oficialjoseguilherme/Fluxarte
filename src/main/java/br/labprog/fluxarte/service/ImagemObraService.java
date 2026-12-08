@@ -3,6 +3,7 @@ package br.labprog.fluxarte.service;
 import br.labprog.fluxarte.exceptions.RecursoNaoEncontradoException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
@@ -35,9 +36,12 @@ public class ImagemObraService {
     }
 
     private final Path diretorio;
+    private final ArmazenamentoR2 r2;
 
-    public ImagemObraService(@Value("${fluxarte.obras.imagens-diretorio:.local/imagens-obras}") Path diretorio) {
+    public ImagemObraService(@Value("${fluxarte.obras.imagens-diretorio:.local/imagens-obras}") Path diretorio,
+                             ArmazenamentoR2 r2) {
         this.diretorio = diretorio;
+        this.r2 = r2;
     }
 
     static String rota(Long obraId, Tipo tipo) {
@@ -45,17 +49,32 @@ public class ImagemObraService {
     }
 
     void salvar(Long obraId, Tipo tipo, MultipartFile arquivo) throws IOException {
-        Path destino = caminho(obraId, tipo);
-        ImagemUpload.gravarPng(arquivo, destino, 1920);
+        Runnable desfazer;
+        if (r2.ativo()) {
+            String chave = chave(obraId, tipo);
+            r2.gravar(chave, ImagemUpload.converterPng(arquivo, 1920));
+            desfazer = () -> removerR2(chave);
+        } else {
+            Path destino = caminho(obraId, tipo);
+            ImagemUpload.gravarPng(arquivo, destino, 1920);
+            desfazer = () -> remover(destino);
+        }
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCompletion(int status) {
-                if (status == STATUS_ROLLED_BACK) remover(destino);
+                if (status == STATUS_ROLLED_BACK) desfazer.run();
             }
         });
     }
 
     Resource buscar(Long obraId, Tipo tipo) {
+        if (r2.ativo()) {
+            byte[] dados = r2.ler(chave(obraId, tipo));
+            if (dados == null) {
+                throw new RecursoNaoEncontradoException("Imagem da obra não encontrada.");
+            }
+            return new ByteArrayResource(dados);
+        }
         var recurso = new FileSystemResource(caminho(obraId, tipo));
         if (!recurso.isReadable()) {
             throw new RecursoNaoEncontradoException("Imagem da obra não encontrada.");
@@ -68,10 +87,18 @@ public class ImagemObraService {
             @Override
             public void afterCommit() {
                 for (Tipo tipo : Tipo.values()) {
-                    remover(caminho(obraId, tipo));
+                    if (r2.ativo()) {
+                        removerR2(chave(obraId, tipo));
+                    } else {
+                        remover(caminho(obraId, tipo));
+                    }
                 }
             }
         });
+    }
+
+    private String chave(Long obraId, Tipo tipo) {
+        return "obras/" + obraId + "-" + tipo.segmento() + ".png";
     }
 
     private Path caminho(Long obraId, Tipo tipo) {
@@ -83,6 +110,14 @@ public class ImagemObraService {
             Files.deleteIfExists(arquivo);
         } catch (IOException excecao) {
             log.warn("Não foi possível remover a imagem da obra {}", arquivo.getFileName(), excecao);
+        }
+    }
+
+    private void removerR2(String chave) {
+        try {
+            r2.remover(chave);
+        } catch (RuntimeException excecao) {
+            log.warn("Não foi possível remover a imagem {} do R2", chave, excecao);
         }
     }
 }
