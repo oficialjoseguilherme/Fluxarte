@@ -12,8 +12,10 @@ services:
       JPA_DDL_AUTO: ${JPA_DDL_AUTO:-validate}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?}
       FLUXARTE_PERFIL_FOTOS_DIRETORIO: /app/fotos-perfil
+      FLUXARTE_OBRAS_IMAGENS_DIRETORIO: /app/imagens-obras
     volumes:
       - fluxarte-fotos-perfil:/app/fotos-perfil
+      - fluxarte-imagens-obras:/app/imagens-obras
     ports:
       - "${PORT:-8080}:8080"
     healthcheck:
@@ -37,3 +39,4 @@ services:
 
 volumes:
   fluxarte-fotos-perfil:
+  fluxarte-imagens-obras:

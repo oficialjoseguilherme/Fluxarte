@@ -18,6 +18,7 @@ import {
 import { listarGenerosDisponiveis, type GeneroItem } from '../apis/recomendacaoapi'
 import Button from '../components/button'
 import FormField from '../components/formField'
+import ObraImagem from '../components/obraImagem'
 
 const painel = 'rounded-xl border border-(--uira-ghost-border) bg-(--uira-surface) p-4 sm:p-6'
 const campo = 'w-full rounded-md border border-(--uira-input-border) bg-(--uira-input) px-3 py-2'
@@ -213,6 +214,12 @@ function FilaAprovacaoObras({ onAtualizado }: { onAtualizado: () => void }) {
                     {detalhes && <p className="break-words text-sm text-(--uira-text-muted)">{detalhes}</p>}
                     {obra.sinopse && (
                       <p className="line-clamp-2 text-sm text-(--uira-text-muted)">{obra.sinopse}</p>
+                    )}
+                    {(obra.posterUrl || obra.bannerUrl) && (
+                      <div className="flex flex-wrap items-start gap-3 pt-2">
+                        {obra.posterUrl && <ObraImagem src={obra.posterUrl} alt={`Pôster de ${obra.titulo}`} accessToken={token} className="h-24 max-w-full rounded object-contain" />}
+                        {obra.bannerUrl && <ObraImagem src={obra.bannerUrl} alt={`Banner de ${obra.titulo}`} accessToken={token} className="h-24 max-w-full rounded object-contain" />}
+                      </div>
                     )}
                   </div>
                   {status === 'PENDENTE' && (

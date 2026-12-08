@@ -156,8 +156,6 @@ export function montarPayloadCadastroObra(
       sinopse: opcional('sinopse'),
       anoProducao,
       idiomaOriginal: opcional('idiomaOriginal'),
-      posterUrl: opcional('posterUrl'),
-      bannerUrl: opcional('bannerUrl'),
       detalhesUrl: opcional('detalhesUrl'),
       disponivel: false,
       status: 'RASCUNHO',

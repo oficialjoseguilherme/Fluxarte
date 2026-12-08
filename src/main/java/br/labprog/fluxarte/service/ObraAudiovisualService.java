@@ -24,10 +24,13 @@ import br.labprog.fluxarte.repository.HistoricoVisualizacaoRepository;
 import br.labprog.fluxarte.repository.ObraAudiovisualRepository;
 import br.labprog.fluxarte.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.net.URI;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -54,6 +57,7 @@ public class ObraAudiovisualService {
     private final DadosCinematecaRepository cinematecaRepository;
     private final UsuarioRepository usuarioRepository;
     private final AvaliacaoService avaliacaoService;
+    private final ImagemObraService imagemObraService;
 
     @Transactional
     public ObraAudiovisualResponse cadastrar(ObraAudiovisualRequest request) {
@@ -62,6 +66,29 @@ public class ObraAudiovisualService {
 
     @Transactional
     public ObraAudiovisualResponse cadastrar(ObraAudiovisualRequest request, UUID autorId) {
+        return enriquecerComAvaliacoes(obraRepository.save(criarObra(request, autorId)));
+    }
+
+    @Transactional(rollbackFor = IOException.class)
+    public ObraAudiovisualResponse cadastrarComImagens(
+            ObraAudiovisualRequest request, UUID autorId, MultipartFile poster, MultipartFile banner) throws IOException {
+        ObraAudiovisual obra = criarObra(request, autorId);
+        obra.setPosterUrl(null);
+        obra.setBannerUrl(null);
+        obra = obraRepository.save(obra);
+        Long id = obra.getId();
+        if (poster != null) {
+            imagemObraService.salvar(id, ImagemObraService.Tipo.POSTER, poster);
+            obra.setPosterUrl(ImagemObraService.rota(id, ImagemObraService.Tipo.POSTER));
+        }
+        if (banner != null) {
+            imagemObraService.salvar(id, ImagemObraService.Tipo.BANNER, banner);
+            obra.setBannerUrl(ImagemObraService.rota(id, ImagemObraService.Tipo.BANNER));
+        }
+        return enriquecerComAvaliacoes(obra);
+    }
+
+    private ObraAudiovisual criarObra(ObraAudiovisualRequest request, UUID autorId) {
         if (request == null) {
             throw new RegraNegocioException("Dados da obra sao obrigatorios");
         }
@@ -91,8 +118,7 @@ public class ObraAudiovisualService {
         adicionarMidiaEduplay(obra, request.linkVideoTrailer(), TipoMidia.TRAILER, null, agora);
         adicionarMidiaEduplay(obra, request.linkVideoDirecao(), TipoMidia.VIDEO_DIRETOR, null, agora);
 
-        ObraAudiovisual salva = obraRepository.save(obra);
-        return enriquecerComAvaliacoes(salva);
+        return obra;
     }
 
     private void adicionarMidiaEduplay(
@@ -158,6 +184,20 @@ public class ObraAudiovisualService {
 
     @Transactional(readOnly = true)
     public ObraAudiovisualResponse buscarPorIdPublico(Long id, UUID solicitanteId, boolean isAdmin) {
+        return montarDetalheObra(buscarObraVisivel(id, solicitanteId, isAdmin));
+    }
+
+    @Transactional(readOnly = true)
+    public Resource buscarImagem(Long id, ImagemObraService.Tipo tipo, UUID solicitanteId, boolean isAdmin) {
+        ObraAudiovisual obra = buscarObraVisivel(id, solicitanteId, isAdmin);
+        String url = tipo == ImagemObraService.Tipo.POSTER ? obra.getPosterUrl() : obra.getBannerUrl();
+        if (!ImagemObraService.rota(id, tipo).equals(url)) {
+            throw new RecursoNaoEncontradoException("Imagem da obra não encontrada.");
+        }
+        return imagemObraService.buscar(id, tipo);
+    }
+
+    private ObraAudiovisual buscarObraVisivel(Long id, UUID solicitanteId, boolean isAdmin) {
         ObraAudiovisual obra = buscarEntidadePorId(id);
         if (obra.getStatusAprovacao() != StatusAprovacao.APROVADO) {
             boolean ehProdutorDono = solicitanteId != null
@@ -167,7 +207,7 @@ public class ObraAudiovisualService {
                 throw new RecursoNaoEncontradoException("Obra audiovisual nao encontrada com ID: " + id);
             }
         }
-        return montarDetalheObra(obra);
+        return obra;
     }
 
     @Transactional(readOnly = true)
@@ -332,6 +372,7 @@ public class ObraAudiovisualService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Obra não encontrada."));
         obraRepository.excluirVinculosDeFavoritos(id);
         obraRepository.delete(obra);
+        imagemObraService.removerAposExclusao(id);
     }
 
     public List<ObraAudiovisualResponse> enriquecerComAvaliacoes(List<ObraAudiovisual> obras) {

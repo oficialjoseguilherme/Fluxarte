@@ -6,5 +6,6 @@ bin/
 output/
 .env
 .env.*
+.local/
 docs/
 *.md
