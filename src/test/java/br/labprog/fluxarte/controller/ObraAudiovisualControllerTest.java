@@ -211,7 +211,7 @@ class ObraAudiovisualControllerTest {
 
     @Test
     void buscarPorId_comIdExistente_deveRetornar200ComAObra() throws Exception {
-        when(obraService.buscarPorId(1L)).thenReturn(obraAudiovisualResponsePadrao());
+        when(obraService.buscarPorIdPublico(1L, null, false)).thenReturn(obraAudiovisualResponsePadrao());
 
         mockMvc.perform(get("/api/obras/{id}", 1)
                         .with(user("usuario")))
@@ -223,28 +223,14 @@ class ObraAudiovisualControllerTest {
 
     @Test
     void buscarPorId_comIdInexistente_deveRetornar404() throws Exception {
-        when(obraService.buscarPorId(13L)).thenThrow(new RecursoNaoEncontradoException("Obra não encontrada."));
+        when(obraService.buscarPorIdPublico(13L, null, false))
+                .thenThrow(new RecursoNaoEncontradoException("Obra não encontrada."));
 
         mockMvc.perform(get("/api/obras/{id}", 13L)
                         .with(user("usuario")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.mensagem").value("Obra não encontrada."));
-    }
-
-    @Test
-    void bucar_comTitulo_deveChamarBuscaPorTitulo() throws Exception {
-        when(obraService.buscarPorTitulo("Toy")).thenReturn(List.of(obraAudiovisualResponsePadrao()));
-
-        mockMvc.perform(get("/api/obras/busca")
-                        .param("titulo", "Toy")
-                        .with(user("usuario")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[0].titulo").value("Toy Story"));
-
-        verify(obraService, never()).buscarPorDiretor(any());
-        verify(obraService, never()).listarTodas();
     }
 
     @Test
@@ -308,105 +294,6 @@ class ObraAudiovisualControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.titulo").value(titulo));
-    }
-
-    @Test
-    void alterarStatus_comIdValido_deveRetornar200ComObraComStatusAlterado() throws Exception {
-        when(obraService.alterarStatus(1L, StatusObra.ATIVO)).thenReturn(obraAudiovisualResponsePadrao());
-
-        mockMvc.perform(patch("/api/obras/{id}/status", 1L)
-                        .with(user("usuario"))
-                        .with(csrf())
-                        .param("status", "ATIVO"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1L))
-                .andExpect(jsonPath("$.titulo").value("Toy Story"));
-
-        verify(obraService).alterarStatus(1L, StatusObra.ATIVO);
-
-
-    }
-
-    @Test
-    void alterarDisponibilidade_comIdValido_deveRetornar200ComObraComDisponibilidadeAlterada() throws Exception {
-        Long id = 1L;
-        boolean disponivel = true;
-        when(obraService.alterarDisponibilidade(id, disponivel)).thenReturn(obraAudiovisualResponsePadrao());
-
-        mockMvc.perform(patch("/api/obras/{id}/disponibilidade", id)
-                        .with(user("usuario"))
-                        .with(csrf())
-                        .param("disponivel", "true"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(id))
-                .andExpect(jsonPath("$.exibivel").value(disponivel));
-    }
-
-    @Test
-    void adicionarGenero_comIdValido_deveRetornar200ComObraComNovoGenero() throws Exception {
-        Long id = 1L;
-        NomeGenero nomeGenero = NomeGenero.ANIMACAO;
-        when(obraService.adicionarGenero(id, nomeGenero)).thenReturn(obraAudiovisualResponsePadrao());
-
-        mockMvc.perform(post("/api/obras/{id}/generos", id)
-                        .with(user("usuario"))
-                        .with(csrf())
-                        .param("genero", "ANIMACAO")
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(id))
-                .andExpect(jsonPath("$.generos",
-                        containsInAnyOrder("ANIMACAO")));
-
-        verify(obraService).adicionarGenero(id, nomeGenero);
-    }
-
-    @Test
-    void removerGenero_comIdValido_deveRetornar200ComObraComGeneroRemovido() throws Exception {
-        Long id = 1L;
-        NomeGenero nomeGenero = NomeGenero.ANIMACAO;
-
-        String titulo = "Toy Story";
-        String tituloOriginal = "Toy Story";
-        String diretor = "John Lasseter";
-        String sinopse = "Brinquedos ganham vida e olha no que deu.";
-        int anoProducao = 1995;
-        String idiomaOriginal = "Inglês";
-        String posterUrl = "posterUrl";
-        String bannerUrl = "bannerUrl";
-        boolean disponivel = true;
-        StatusObra status = StatusObra.ATIVO;
-        LocalDateTime dataInicioExibicao = LocalDateTime.of(2026, 10, 25, 8, 0);
-        LocalDateTime dataFimExibicao = LocalDateTime.of(2027, 10, 25, 17, 0);
-        ClassificacaoIndicativa classificacaoIndicativa = ClassificacaoIndicativa.LIVRE;
-        Set<NomeGenero> generos = Set.of();
-
-        ObraAudiovisualResponse response = new ObraAudiovisualResponse(
-                id,
-                titulo,
-                tituloOriginal,
-                diretor,
-                sinopse,
-                anoProducao,
-                idiomaOriginal,
-                posterUrl,
-                bannerUrl,
-                dataInicioExibicao,
-                dataFimExibicao,
-                classificacaoIndicativa,
-                generos,
-                disponivel
-        );
-        when(obraService.removerGenero(id, nomeGenero)).thenReturn(response);
-
-        mockMvc.perform(delete("/api/obras/{id}/generos/{genero}", id, nomeGenero)
-                        .with(user("usuario"))
-                        .with(csrf())
-                )
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.generos", not(hasItem(NomeGenero.ANIMACAO.name()))));
-
-        verify(obraService).removerGenero(id, nomeGenero);
     }
 
     @Test

@@ -123,32 +123,4 @@ class UsuarioControllerTest {
 
         verify(usuarioService).desativar(usuarioId);
     }
-
-    @Test
-    void deveBuscarUsuarioPublicoPorId() throws Exception {
-        when(usuarioService.buscarEntidadePorId(usuarioId)).thenReturn(usuarioTeste);
-
-        mockMvc.perform(get("/api/usuarios/{id}", usuarioId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(usuarioId.toString()))
-                .andExpect(jsonPath("$.nomeExibicao").value("Maria"))
-                .andExpect(jsonPath("$.tipoUsuario").value("ESPECTADOR"))
-                .andExpect(jsonPath("$.email").doesNotExist());
-
-        verify(usuarioService).buscarEntidadePorId(usuarioId);
-    }
-
-    @Test
-    void deveRetornarNotFoundQuandoUsuarioNaoEncontrado() throws Exception {
-        UUID idInexistente = UUID.randomUUID();
-        when(usuarioService.buscarEntidadePorId(idInexistente))
-                .thenThrow(new RecursoNaoEncontradoException("Usuario nao encontrado"));
-
-        mockMvc.perform(get("/api/usuarios/{id}", idInexistente))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.mensagem").value("Usuario nao encontrado"));
-
-        verify(usuarioService).buscarEntidadePorId(idInexistente);
-    }
 }

@@ -7,12 +7,15 @@ import br.labprog.fluxarte.exceptions.RecursoNaoEncontradoException;
 import br.labprog.fluxarte.exceptions.RegraNegocioException;
 import br.labprog.fluxarte.mapper.ObraAudiovisualMapper;
 import br.labprog.fluxarte.model.GeneroObra;
+import br.labprog.fluxarte.model.MidiaStreaming;
 import br.labprog.fluxarte.model.ObraAudiovisual;
 import br.labprog.fluxarte.model.ProgramacaoCinemateca;
 import br.labprog.fluxarte.model.Usuario;
 import br.labprog.fluxarte.model.enums.NomeGenero;
 import br.labprog.fluxarte.model.enums.StatusAprovacao;
 import br.labprog.fluxarte.model.enums.StatusObra;
+import br.labprog.fluxarte.model.enums.TipoMidia;
+import br.labprog.fluxarte.model.enums.TipoPlayer;
 import br.labprog.fluxarte.model.enums.TipoUsuario;
 import br.labprog.fluxarte.repository.DadosCinematecaRepository;
 import br.labprog.fluxarte.repository.GeneroObraRepository;
@@ -22,17 +25,24 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.URI;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
 public class ObraAudiovisualService {
+
+    private static final Pattern PADRAO_CAMINHO_EDUPLAY = Pattern.compile(
+            "^/(?:portal|app)/video/(?:embed/)?([A-Za-z0-9_-]+)/?$");
 
     private final ObraAudiovisualRepository obraRepository;
     private final GeneroObraRepository generoRepository;
@@ -73,8 +83,59 @@ public class ObraAudiovisualService {
             obra.setStatusAprovacao(StatusAprovacao.APROVADO);
         }
 
+        adicionarMidiaEduplay(obra, request.linkVideoEduplay(), TipoMidia.PRINCIPAL, request.duracaoSegundos(), agora);
+        adicionarMidiaEduplay(obra, request.linkVideoTrailer(), TipoMidia.TRAILER, null, agora);
+        adicionarMidiaEduplay(obra, request.linkVideoDirecao(), TipoMidia.VIDEO_DIRETOR, null, agora);
+
         ObraAudiovisual salva = obraRepository.save(obra);
         return enriquecerComAvaliacoes(salva);
+    }
+
+    private void adicionarMidiaEduplay(
+            ObraAudiovisual obra,
+            String link,
+            TipoMidia tipoMidia,
+            Integer duracaoSegundos,
+            LocalDateTime agora) {
+        if (link == null) {
+            return;
+        }
+        String embedUrl = normalizarLinkEduplay(link);
+        if (obra.getMidias() == null) {
+            obra.setMidias(new ArrayList<>());
+        }
+        obra.getMidias().add(MidiaStreaming.builder()
+                .obra(obra)
+                .tipoMidia(tipoMidia)
+                .playerType(TipoPlayer.EMBED)
+                .eduplayEmbedUrl(embedUrl)
+                .duracaoSegundos(duracaoSegundos)
+                .atualizadoEm(agora)
+                .build());
+    }
+
+    private String normalizarLinkEduplay(String link) {
+        URI uri;
+        try {
+            uri = URI.create(link.trim());
+        } catch (IllegalArgumentException e) {
+            throw new RegraNegocioException("Link do vídeo EduPlay inválido");
+        }
+        String scheme = uri.getScheme();
+        String host = uri.getHost();
+        if (scheme == null || (!scheme.equalsIgnoreCase("https") && !scheme.equalsIgnoreCase("http"))
+                || host == null || !host.equalsIgnoreCase("eduplay.rnp.br")) {
+            throw new RegraNegocioException("O link do vídeo deve pertencer ao domínio eduplay.rnp.br");
+        }
+        String path = uri.getPath();
+        if (path == null) {
+            throw new RegraNegocioException("Caminho do vídeo EduPlay inválido");
+        }
+        Matcher matcher = PADRAO_CAMINHO_EDUPLAY.matcher(path);
+        if (!matcher.matches()) {
+            throw new RegraNegocioException("Formato de URL do EduPlay inválido");
+        }
+        return "https://eduplay.rnp.br/app/video/embed/" + matcher.group(1);
     }
 
     @Transactional
@@ -92,10 +153,27 @@ public class ObraAudiovisualService {
     }
 
     @Transactional(readOnly = true)
-    public ObraAudiovisualResponse buscarPorId(Long id) {
+    public ObraAudiovisualResponse buscarPorIdPublico(Long id, UUID solicitanteId, boolean isAdmin) {
         ObraAudiovisual obra = buscarEntidadePorId(id);
+        if (obra.getStatusAprovacao() != StatusAprovacao.APROVADO) {
+            boolean ehProdutorDono = solicitanteId != null
+                    && obra.getProdutor() != null
+                    && solicitanteId.equals(obra.getProdutor().getId());
+            if (!isAdmin && !ehProdutorDono) {
+                throw new RecursoNaoEncontradoException("Obra audiovisual nao encontrada com ID: " + id);
+            }
+        }
+        return montarDetalheObra(obra);
+    }
+
+    @Transactional(readOnly = true)
+    public ObraAudiovisualResponse buscarPorId(Long id) {
+        return montarDetalheObra(buscarEntidadePorId(id));
+    }
+
+    private ObraAudiovisualResponse montarDetalheObra(ObraAudiovisual obra) {
         ObraAudiovisualResponse resumo = enriquecerComAvaliacoes(obra);
-        return cinematecaRepository.findById(id).map(dados -> {
+        return cinematecaRepository.findById(obra.getId()).map(dados -> {
             LocalDateTime agora = LocalDateTime.now(ZoneId.of("America/Sao_Paulo"));
             var programacao = dados.getProgramacao().stream()
                     .filter(item -> "PUBLICO".equals(item.getStatusPublicacaoOrigem())

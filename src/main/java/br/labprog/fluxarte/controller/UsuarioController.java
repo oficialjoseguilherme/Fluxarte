@@ -83,12 +83,6 @@ public class UsuarioController {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<UsuarioResponse> buscarPorId(@PathVariable UUID id) {
-        Usuario usuario = usuarioService.buscarEntidadePorId(id);
-        return ResponseEntity.ok(mapearParaResponsePublico(usuario));
-    }
-
     private UsuarioResponse mapearParaResponseCompleto(Usuario usuario) {
         return new UsuarioResponse(
                 usuario.getId(),
@@ -100,12 +94,6 @@ public class UsuarioController {
                 usuario.getTipoUsuario(),
                 usuario.getAtivo(),
                 usuario.getEstado()
-        );
-    }
-
-    private UsuarioResponse mapearParaResponsePublico(Usuario usuario) {
-        return new UsuarioResponse(
-                usuario.getId(), usuario.getNomeExibicao(), usuario.getTipoUsuario()
         );
     }
 }

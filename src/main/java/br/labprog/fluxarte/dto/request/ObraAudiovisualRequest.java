@@ -44,7 +44,13 @@ public record ObraAudiovisualRequest(
 
         @UfValida String estadoOrigem,
 
-        @Min(value = 1, message = "A duração deve ser maior que zero") Integer duracaoSegundos) {
+        @Min(value = 1, message = "A duração deve ser maior que zero") Integer duracaoSegundos,
+
+        String linkVideoEduplay,
+
+        String linkVideoTrailer,
+
+        String linkVideoDirecao) {
 
     public ObraAudiovisualRequest(
             String titulo,
@@ -63,7 +69,7 @@ public record ObraAudiovisualRequest(
             Set<NomeGenero> generos) {
         this(titulo, tituloOriginal, diretor, sinopse, anoProducao, idiomaOriginal,
                 posterUrl, bannerUrl, null, disponivel, status, dataInicioExibicao,
-                dataFimExibicao, classificacaoIndicativa, generos, null, null);
+                dataFimExibicao, classificacaoIndicativa, generos, null, null, null, null, null);
     }
 
     public ObraAudiovisualRequest(
@@ -84,7 +90,55 @@ public record ObraAudiovisualRequest(
             Set<NomeGenero> generos) {
         this(titulo, tituloOriginal, diretor, sinopse, anoProducao, idiomaOriginal,
                 posterUrl, bannerUrl, detalhesUrl, disponivel, status, dataInicioExibicao,
-                dataFimExibicao, classificacaoIndicativa, generos, null, null);
+                dataFimExibicao, classificacaoIndicativa, generos, null, null, null, null, null);
+    }
+
+    public ObraAudiovisualRequest(
+            String titulo,
+            String tituloOriginal,
+            String diretor,
+            String sinopse,
+            Integer anoProducao,
+            String idiomaOriginal,
+            String posterUrl,
+            String bannerUrl,
+            String detalhesUrl,
+            Boolean disponivel,
+            StatusObra status,
+            LocalDateTime dataInicioExibicao,
+            LocalDateTime dataFimExibicao,
+            ClassificacaoIndicativa classificacaoIndicativa,
+            Set<NomeGenero> generos,
+            String estadoOrigem,
+            Integer duracaoSegundos) {
+        this(titulo, tituloOriginal, diretor, sinopse, anoProducao, idiomaOriginal,
+                posterUrl, bannerUrl, detalhesUrl, disponivel, status, dataInicioExibicao,
+                dataFimExibicao, classificacaoIndicativa, generos, estadoOrigem, duracaoSegundos, null, null, null);
+    }
+
+    public ObraAudiovisualRequest(
+            String titulo,
+            String tituloOriginal,
+            String diretor,
+            String sinopse,
+            Integer anoProducao,
+            String idiomaOriginal,
+            String posterUrl,
+            String bannerUrl,
+            String detalhesUrl,
+            Boolean disponivel,
+            StatusObra status,
+            LocalDateTime dataInicioExibicao,
+            LocalDateTime dataFimExibicao,
+            ClassificacaoIndicativa classificacaoIndicativa,
+            Set<NomeGenero> generos,
+            String estadoOrigem,
+            Integer duracaoSegundos,
+            String linkVideoEduplay) {
+        this(titulo, tituloOriginal, diretor, sinopse, anoProducao, idiomaOriginal,
+                posterUrl, bannerUrl, detalhesUrl, disponivel, status, dataInicioExibicao,
+                dataFimExibicao, classificacaoIndicativa, generos, estadoOrigem, duracaoSegundos,
+                linkVideoEduplay, null, null);
     }
 
     public ObraAudiovisualRequest {
@@ -95,6 +149,18 @@ public record ObraAudiovisualRequest(
         if (estadoOrigem != null) {
             String ufLimpa = estadoOrigem.trim();
             estadoOrigem = ufLimpa.isEmpty() ? null : ufLimpa.toUpperCase();
+        }
+        if (linkVideoEduplay != null) {
+            String linkLimpo = linkVideoEduplay.trim();
+            linkVideoEduplay = linkLimpo.isEmpty() ? null : linkLimpo;
+        }
+        if (linkVideoTrailer != null) {
+            String trailerLimpo = linkVideoTrailer.trim();
+            linkVideoTrailer = trailerLimpo.isEmpty() ? null : trailerLimpo;
+        }
+        if (linkVideoDirecao != null) {
+            String direcaoLimpa = linkVideoDirecao.trim();
+            linkVideoDirecao = direcaoLimpa.isEmpty() ? null : direcaoLimpa;
         }
         if (disponivel == null)
             disponivel = false;
