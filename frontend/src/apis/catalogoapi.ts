@@ -1,4 +1,4 @@
-import type { Obra } from '../types/catalog'
+import type { Obra, ObraDetalhada } from '../types/catalog'
 import { fetchAutenticado } from './httpClient'
 
 export async function listarObras(
@@ -23,6 +23,14 @@ export async function listarObras(
   }
 
   return data as Obra[]
+}
+
+export async function buscarDetalhesObra(obraId: number, signal: AbortSignal): Promise<ObraDetalhada> {
+  const resposta = await fetchAutenticado(`/api/obras/${obraId}`, { signal }, { opcional: true })
+  if (!resposta.ok) throw new Error('Não foi possível carregar os detalhes desta obra.')
+  const dados = await resposta.json() as ObraDetalhada | null
+  if (dados?.id !== obraId) throw new Error('Resposta de detalhes inválida.')
+  return dados
 }
 
 export async function listarObrasBombando(signal: AbortSignal): Promise<{ obraId: number; espectadores: number }[]> {
