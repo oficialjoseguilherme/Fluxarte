@@ -9,6 +9,7 @@ import {
   type GeneroItem,
 } from '../apis/recomendacaoapi'
 import Button from './button'
+import ObraImagem from './obraImagem'
 
 interface ModalOnboardingProps {
   accessToken: string
@@ -162,7 +163,7 @@ export default function ModalOnboarding({ accessToken, obras, onConcluido }: Mod
                   }`}
                 >
                   {obra.posterUrl ? (
-                    <img
+                    <ObraImagem
                       src={obra.posterUrl}
                       alt={obra.titulo}
                       className="aspect-[2/3] w-full object-cover transition-transform group-hover:scale-105"

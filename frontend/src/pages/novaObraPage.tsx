@@ -36,6 +36,28 @@ function Campo({ name, ...props }: Omit<FormFieldProps, 'id' | 'name'> & { name:
   return <FormField {...props} id={name} name={name} />
 }
 
+function CampoImagem({ name, label }: { name: 'poster' | 'banner'; label: string }) {
+  const [preview, setPreview] = useState<string | null>(null)
+  useEffect(() => {
+    if (preview) return () => URL.revokeObjectURL(preview)
+  }, [preview])
+
+  return <div className="space-y-2">
+    <Campo
+      name={name}
+      label={label}
+      type="file"
+      accept="image/png,image/jpeg"
+      aria-describedby="imagens-dica"
+      onChange={evento => {
+        const arquivo = evento.currentTarget.files?.[0]
+        setPreview(arquivo?.size && arquivo.size <= 1024 * 1024 ? URL.createObjectURL(arquivo) : null)
+      }}
+    />
+    {preview && <img src={preview} alt={`Prévia de ${name === 'poster' ? 'pôster' : 'banner'}`} className="max-h-36 max-w-full rounded object-contain" />}
+  </div>
+}
+
 function CampoLongo({ name, label, dica }: { name: string; label: string; dica?: string }) {
   return <div className="space-y-1">
     <label htmlFor={name} className="block text-sm font-medium text-(--uira-label)">{label}</label>
@@ -110,10 +132,26 @@ function FormularioObra({
       return
     }
 
+    const imagens: { poster?: File; banner?: File } = {}
+    for (const campo of ['poster', 'banner'] as const) {
+      const imagem = formData.get(campo)
+      if (!(imagem instanceof File) || !imagem.name) continue
+      const rotulo = campo === 'poster' ? 'pôster' : 'banner'
+      if (!imagem.size || imagem.size > 1024 * 1024) {
+        setErro(`Envie um arquivo de ${rotulo} de até 1 MB.`)
+        return
+      }
+      if (imagem.type && imagem.type !== 'image/png' && imagem.type !== 'image/jpeg') {
+        setErro(`Envie um arquivo PNG ou JPEG para o ${rotulo}.`)
+        return
+      }
+      imagens[campo] = imagem
+    }
+
     setEnviando(true)
     setErro(null)
     try {
-      const criada = await cadastrarObra(payload, { accessToken })
+      const criada = await cadastrarObra(payload, imagens, { accessToken })
       if (produtorId) {
         try {
           adicionarObraEmRevisao(produtorId, criarRegistroRevisaoLocal({
@@ -312,8 +350,9 @@ function FormularioObra({
               placeholder={modeloLinkVideo}
               aria-describedby="midias-link-formato"
             />
-            <Campo name="posterUrl" label="URL do pôster / capa (opcional)" type="url" placeholder="https://..." />
-            <Campo name="bannerUrl" label="URL do banner (opcional)" type="url" placeholder="https://..." />
+            <p id="imagens-dica" className="text-sm text-(--uira-text-muted) sm:col-span-2">Imagens PNG ou JPEG de até 1 MB por arquivo.</p>
+            <CampoImagem name="poster" label="Pôster / capa (opcional)" />
+            <CampoImagem name="banner" label="Banner (opcional)" />
             <Campo name="detalhesUrl" label="Link de detalhes ou site oficial (opcional)" type="url" placeholder="https://..." />
           </div>
         </Secao>

@@ -17,12 +17,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -31,6 +35,7 @@ import java.util.UUID;
 import static org.hamcrest.Matchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
@@ -63,6 +68,25 @@ class ObraAudiovisualControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].obraId").value(12))
                 .andExpect(jsonPath("$[0].espectadores").value(5));
+    }
+
+    @Test
+    void cadastrarMultipart_deveEntregarDadosEImagensAoServico() throws Exception {
+        UUID produtorId = UUID.randomUUID();
+        var sessao = new UsernamePasswordAuthenticationToken(produtorId, null,
+                List.of(new SimpleGrantedAuthority("ROLE_PRODUTOR")));
+        var obra = new MockMultipartFile("obra", "obra.json", MediaType.APPLICATION_JSON_VALUE,
+                """
+                {"titulo":"Obra com imagens","status":"RASCUNHO","classificacaoIndicativa":"LIVRE"}
+                """.getBytes(StandardCharsets.UTF_8));
+        var poster = new MockMultipartFile("poster", "capa.png", MediaType.IMAGE_PNG_VALUE, new byte[]{1, 2});
+        var banner = new MockMultipartFile("banner", "banner.jpg", MediaType.IMAGE_JPEG_VALUE, new byte[]{3, 4});
+
+        mockMvc.perform(multipart("/api/obras").file(obra).file(poster).file(banner).with(authentication(sessao)))
+                .andExpect(status().isCreated());
+        verify(obraService).cadastrarComImagens(
+                argThat(dados -> "Obra com imagens".equals(dados.titulo())),
+                eq(produtorId), eq(poster), eq(banner));
     }
 
     @Test
