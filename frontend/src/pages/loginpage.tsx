@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { entrar, entrarComoVisitante, resetarLogin } from '../actions/authActions'
 import { authStore } from '../stores/authStore'
 import Button from '../components/button'
@@ -10,6 +10,7 @@ import { ehAdmin } from '../utils/perfilUsuario'
 
 export default function LoginPage() {
     const navigate = useNavigate()
+    const mensagem = useLocation().state?.mensagem
     const {enviando, erro, tokens} = useSyncExternalStore(
         authStore.subscribe,
         authStore.getSnapshot,
@@ -52,6 +53,7 @@ export default function LoginPage() {
     return (
         <AuthLayout width="login">
             <h1 className="text-3xl font-bold mb-4">Informe seus dados para <br /> entrar</h1>
+            {typeof mensagem === 'string' && <p role="status" className="text-sm text-green-400">{mensagem}</p>}
             <p className="text-sm text-gray-400 mt-4">
                 Ou crie uma conta.
             </p>

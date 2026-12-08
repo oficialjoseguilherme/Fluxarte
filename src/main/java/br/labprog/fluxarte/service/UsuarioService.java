@@ -25,6 +25,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.Objects;
 import java.util.Set;
@@ -42,6 +43,7 @@ public class UsuarioService {
     private final ObraAudiovisualRepository obraRepository;
     private final RecomendacaoRepository recomendacaoRepository;
     private final SolicitacaoProdutorRepository solicitacaoProdutorRepository;
+    private final AuthService authService;
 
     @Transactional
     public UsuarioResponse cadastrar(UsuarioCadastroRequest request) {
@@ -136,6 +138,38 @@ public class UsuarioService {
     @Transactional
     public UsuarioResponse atualizarPerfil(UUID id, String nomeExibicao, Boolean aceitaConteudoAdulto) {
         return atualizarPerfil(id, nomeExibicao, aceitaConteudoAdulto, null);
+    }
+
+    @Transactional
+    public UsuarioResponse alterarEmail(UUID id, String email, String senhaAtual) {
+        Usuario usuario = conferirSenhaAtual(id, senhaAtual);
+        if (!usuario.getEmail().equals(email)) {
+            if (usuarioRepository.existsByEmail(email)) {
+                throw new ConflitoException("Este e-mail já está em uso.");
+            }
+            usuario.setEmail(email);
+        }
+        return usuarioMapper.toResponse(usuario);
+    }
+
+    @Transactional
+    public void alterarSenha(UUID id, String senhaAtual, String novaSenha) {
+        Usuario usuario = conferirSenhaAtual(id, senhaAtual);
+        if (novaSenha.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new RegraNegocioException("A nova senha deve ter no máximo 72 bytes.");
+        }
+        usuario.setSenhaHash(passwordEncoder.encode(novaSenha));
+        authService.logoutTodasSessoes(id);
+    }
+
+    private Usuario conferirSenhaAtual(UUID id, String senhaAtual) {
+        Usuario usuario = usuarioRepository.buscarParaAtualizarFavoritos(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado."));
+        if (senhaAtual.getBytes(StandardCharsets.UTF_8).length > 72
+                || !passwordEncoder.matches(senhaAtual, usuario.getSenhaHash())) {
+            throw new RegraNegocioException("A senha atual está incorreta.");
+        }
+        return usuario;
     }
 
     @Transactional

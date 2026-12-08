@@ -20,6 +20,7 @@ import { ehEspectador } from '../utils/perfilUsuario'
 import Button from '../components/button'
 import BotaoSair from '../components/botaoSair'
 import HistoricoPerfil from '../components/historicoPerfil'
+import EditarPerfil from '../components/editarPerfil'
 
 interface EstadoSolicitacaoProdutor {
   token: string
@@ -148,7 +149,8 @@ export default function PerfilPage() {
   return (
     <div className="min-h-screen w-full bg-zinc-950 px-6 py-28 text-(--uira-text) sm:px-12">
       <div className="mx-auto max-w-3xl">
-        <h1 className="text-3xl font-bold">Preferências e Recomendações</h1>
+        <EditarPerfil accessToken={accessToken} />
+        <h2 className="text-3xl font-bold">Preferências e Recomendações</h2>
         <p className="mt-2 text-neutral-400">
           Personalize seu estado e gêneros favoritos para calibrar o motor de recomendações do catálogo Uirá.
         </p>

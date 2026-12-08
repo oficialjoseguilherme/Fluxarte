@@ -36,6 +36,7 @@ class UsuarioServiceTest extends AbstractServiceTest {
     @Autowired GeneroObraRepository generoRepository;
     @Autowired RecomendacaoRepository recomendacaoRepository;
     @Autowired SolicitacaoProdutorRepository solicitacaoProdutorRepository;
+    @Autowired AuthService authService;
 
     @Test
     void deveCadastrarUsuarioComSenhaCodificadaEValoresPadrao() {
@@ -105,6 +106,38 @@ class UsuarioServiceTest extends AbstractServiceTest {
 
         assertEquals("Nome Modificado", atualizado.nomeExibicao());
         assertTrue(atualizado.aceitaConteudoAdulto());
+    }
+
+    @Test
+    void deveAtualizarCredenciaisERevogarRenovacaoDasSessoesAnteriores() {
+        var usuario = service.cadastrar(new UsuarioCadastroRequest(
+                "Conta", "conta@teste.com", "senha-antiga", LocalDate.of(2000, 1, 1), null, false));
+        var sessao = authService.login(usuario.email(), "senha-antiga");
+
+        service.alterarEmail(usuario.id(), "novo@teste.com", "senha-antiga");
+        service.alterarSenha(usuario.id(), "senha-antiga", "senha-nova");
+        flushAndClear();
+
+        assertFalse(service.autenticar(usuario.email(), "senha-nova"));
+        assertFalse(service.autenticar("novo@teste.com", "senha-antiga"));
+        assertTrue(service.autenticar("novo@teste.com", "senha-nova"));
+        assertThrows(org.springframework.security.authentication.BadCredentialsException.class,
+                () -> authService.renovar(sessao.refreshToken()));
+    }
+
+    @Test
+    void deveRecusarEmailDuplicadoESenhaAtualIncorreta() {
+        var usuario = service.cadastrar(new UsuarioCadastroRequest(
+                "Conta", "original@teste.com", "senha-atual", LocalDate.of(2000, 1, 1), null, false));
+        salvarUsuario("ocupado@teste.com");
+
+        assertThrows(RegraNegocioException.class,
+                () -> service.alterarEmail(usuario.id(), "novo@teste.com", "senha-errada"));
+        assertThrows(ConflitoException.class,
+                () -> service.alterarEmail(usuario.id(), "ocupado@teste.com", "senha-atual"));
+        assertThrows(RegraNegocioException.class,
+                () -> service.alterarSenha(usuario.id(), "senha-errada", "senha-nova"));
+        assertTrue(service.autenticar(usuario.email(), "senha-atual"));
     }
 
     @Test
