@@ -2,17 +2,23 @@ package br.labprog.fluxarte.service;
 
 import br.labprog.fluxarte.dto.request.UsuarioCadastroRequest;
 import br.labprog.fluxarte.dto.response.UsuarioResponse;
+import br.labprog.fluxarte.model.Recomendacao;
 import br.labprog.fluxarte.model.Usuario;
+import br.labprog.fluxarte.model.enums.AlgoritmoRecomendacao;
 import br.labprog.fluxarte.model.enums.TipoUsuario;
+import br.labprog.fluxarte.repository.RecomendacaoRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import br.labprog.fluxarte.exceptions.ConflitoException;
 import br.labprog.fluxarte.exceptions.RecursoNaoEncontradoException;
 import br.labprog.fluxarte.exceptions.RegraNegocioException;
 
 import java.time.LocalDate;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -21,6 +27,7 @@ class UsuarioServiceTest extends AbstractServiceTest {
 
     @Autowired UsuarioService service;
     @Autowired PasswordEncoder passwordEncoder;
+    @Autowired RecomendacaoRepository recomendacaoRepository;
 
     @Test
     void deveCadastrarUsuarioComSenhaCodificadaEValoresPadrao() {
@@ -90,6 +97,41 @@ class UsuarioServiceTest extends AbstractServiceTest {
 
         assertEquals("Nome Modificado", atualizado.nomeExibicao());
         assertTrue(atualizado.aceitaConteudoAdulto());
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void deveManterPreferenciasSalvasSeUmaDasNovasObrasNaoExistir() {
+        Usuario usuario = salvarUsuario("onboarding@teste.com");
+        UUID usuarioId = usuario.getId();
+        Set<Long> obras = Set.of(
+                salvarObra("Obra de interesse 1").getId(),
+                salvarObra("Obra de interesse 2").getId(),
+                salvarObra("Obra de interesse 3").getId()
+        );
+
+        try {
+            recomendacaoRepository.saveAndFlush(Recomendacao.builder()
+                    .usuario(usuario)
+                    .obra(obraRepository.getReferenceById(obras.iterator().next()))
+                    .algoritmo(AlgoritmoRecomendacao.HISTORICO)
+                    .score(1.0f)
+                    .build());
+
+            service.concluirOnboarding(usuarioId, "MA", Set.of(), obras);
+            assertTrue(recomendacaoRepository.findByUsuarioIdOrderByScoreDesc(usuarioId).isEmpty());
+
+            Set<Long> tentativa = Set.of(obras.iterator().next(), Long.MAX_VALUE - 1, Long.MAX_VALUE);
+
+            assertThrows(RegraNegocioException.class,
+                    () -> service.concluirOnboarding(usuarioId, "SP", Set.of(), tentativa));
+
+            assertEquals("MA", service.buscarPorId(usuarioId).estado());
+            assertEquals(obras, service.listarObrasInteresse(usuarioId));
+        } finally {
+            usuarioRepository.deleteById(usuarioId);
+            obraRepository.deleteAllById(obras);
+        }
     }
 
     @Test

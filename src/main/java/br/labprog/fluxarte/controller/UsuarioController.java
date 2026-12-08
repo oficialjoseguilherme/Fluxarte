@@ -3,6 +3,7 @@ package br.labprog.fluxarte.controller;
 import br.labprog.fluxarte.dto.request.AtualizarGenerosPreferidosRequest;
 import br.labprog.fluxarte.dto.request.AtualizarObrasInteresseRequest;
 import br.labprog.fluxarte.dto.request.AtualizarPerfilRequest;
+import br.labprog.fluxarte.dto.request.ConcluirOnboardingRequest;
 import br.labprog.fluxarte.dto.response.GenerosPreferidosResponse;
 import br.labprog.fluxarte.dto.response.ObrasInteresseResponse;
 import br.labprog.fluxarte.dto.response.UsuarioResponse;
@@ -40,6 +41,14 @@ public class UsuarioController {
                 usuarioId, request.nomeExibicao(), request.aceitaConteudoAdulto(), request.estado()
         );
         return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/me/onboarding")
+    public ResponseEntity<Void> concluirOnboarding(Authentication authentication,
+                                                   @RequestBody @Valid ConcluirOnboardingRequest request) {
+        UUID usuarioId = (UUID) authentication.getPrincipal();
+        usuarioService.concluirOnboarding(usuarioId, request.estado(), request.generos(), request.obraIds());
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/me/obras-interesse")

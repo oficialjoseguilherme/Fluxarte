@@ -78,18 +78,33 @@ export async function buscarEstadoUsuario(accessToken: string): Promise<string |
   return typeof data?.estado === 'string' && data.estado.trim() ? data.estado.trim().toUpperCase() : null
 }
 
-export async function atualizarObrasInteresse(accessToken: string, obraIds: number[]): Promise<number[]> {
-  const response = await fetch('/api/usuarios/me/obras-interesse', {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify({ obraIds }),
-  })
-  if (!response.ok) throw new Error('Não foi possível atualizar as obras de interesse.')
+export async function concluirOnboarding(
+  accessToken: string,
+  preferencias: { estado: string; generos: string[]; obraIds: number[] },
+): Promise<void> {
+  let response: Response
+  try {
+    response = await fetch('/api/usuarios/me/onboarding', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify(preferencias),
+    })
+  } catch {
+    throw new Error('Não foi possível conectar para salvar suas preferências. Tente novamente.')
+  }
+
+  if (response.ok) return
+  if (response.status === 401 || response.status === 403) {
+    throw new Error('Entre novamente na sua conta para salvar suas preferências.')
+  }
+
   const data = await response.json().catch(() => null)
-  return data?.obraIds ?? []
+  throw new Error(typeof data?.mensagem === 'string'
+    ? data.mensagem
+    : 'Não foi possível salvar suas preferências. Tente novamente.')
 }
 
 export async function listarObrasInteresse(accessToken: string): Promise<number[]> {

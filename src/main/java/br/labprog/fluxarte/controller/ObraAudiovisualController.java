@@ -27,12 +27,12 @@ public class ObraAudiovisualController {
 
     @GetMapping
     public ResponseEntity<List<ObraAudiovisualResponse>> listarTodas() {
-        return ResponseEntity.ok(obraService.listarTodas());
+        return ResponseEntity.ok(obraService.listarPublicadas());
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ObraAudiovisualResponse> buscarPorId(@PathVariable Long id) {
-        return ResponseEntity.ok(obraService.buscarPorId(id));
+        return ResponseEntity.ok(obraService.buscarPublicada(id));
     }
 
     @GetMapping("/busca")
@@ -45,7 +45,7 @@ public class ObraAudiovisualController {
         if (diretor != null && !diretor.isBlank()) {
             return ResponseEntity.ok(obraService.buscarPorDiretor(diretor));
         }
-        return ResponseEntity.ok(obraService.listarTodas());
+        return ResponseEntity.ok(obraService.listarPublicadas());
     }
 
     @PutMapping("/{id}")
