@@ -131,11 +131,13 @@ public class AprovacaoService {
         Usuario admin = buscarAdmin(adminId);
         LocalDateTime agora = LocalDateTime.now();
 
+        if (obra.getStatusAprovacao() != StatusAprovacao.APROVADO || obra.getAvaliadoEm() == null) {
+            obra.setAvaliadoEm(agora);
+        }
         obra.setStatusAprovacao(StatusAprovacao.APROVADO);
         obra.setDisponivel(true);
         obra.setStatus(StatusObra.ATIVO);
         obra.setAvaliadoPor(admin);
-        obra.setAvaliadoEm(agora);
         obra.setMotivoRejeicao(null);
         obra.setAtualizadoEm(agora);
 

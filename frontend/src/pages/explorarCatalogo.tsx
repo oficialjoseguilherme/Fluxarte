@@ -58,20 +58,16 @@ export function BombandoPage() {
 
 export function LancamentoPage() {
   const { dados, erro, carregando, repetir } = useConsulta(consultarObras)
-  const itens = (dados ?? []).filter(obra => obra.exibivel).flatMap(obra => {
-    const estreia = formatarData(obra.dataInicioExibicao)
-    if (estreia && obra.dataInicioExibicao) {
-      return [{ obra, estreia: obra.dataInicioExibicao, detalhe: `Estreia no Uirá · ${estreia}` }]
-    }
-    return obra.anoProducao ? [{ obra, estreia: '', detalhe: `Ano de produção · ${obra.anoProducao}` }] : []
-  }).sort((a, b) => b.estreia.localeCompare(a.estreia) ||
-    (!a.estreia ? (b.obra.anoProducao ?? 0) - (a.obra.anoProducao ?? 0) : 0) ||
-    compararTexto(a.obra.titulo, b.obra.titulo) || b.obra.id - a.obra.id)
+  const itens = (dados ?? []).filter(obra => obra.exibivel).map(obra => {
+    const entrada = obra.dataEntradaCatalogo ?? null
+    const data = formatarData(entrada)
+    return { obra, dataOrdenacao: data ? entrada ?? '' : '', detalhe: data ? `No catálogo desde ${data}` : undefined }
+  }).sort((a, b) => b.dataOrdenacao.localeCompare(a.dataOrdenacao) || b.obra.id - a.obra.id)
 
   return <PaginaComGrade
     titulo="Lançamento"
     itens={itens}
-    mensagemVazia="Nenhuma obra com data de estreia ou ano de produção está disponível."
+    mensagemVazia="Nenhuma obra disponível no catálogo."
     carregando={carregando} erro={erro ? 'Tente carregar os lançamentos novamente.' : null} repetir={repetir}
   />
 }

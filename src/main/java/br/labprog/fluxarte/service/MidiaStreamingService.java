@@ -15,7 +15,9 @@ import br.labprog.fluxarte.exceptions.RecursoNaoEncontradoException;
 import br.labprog.fluxarte.exceptions.RegraNegocioException;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -82,6 +84,14 @@ public class MidiaStreamingService {
         return midiaRepository.findByObraIdAndTipoMidia(obraId, tipoMidia).stream()
                 .map(midiaMapper::toResponse)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<MidiaStreamingResponse> buscarPrincipalParaRevisao(Long obraId) {
+        obraService.buscarEntidadePorId(obraId);
+        return midiaRepository.findByObraIdAndTipoMidia(obraId, TipoMidia.PRINCIPAL).stream()
+                .min(Comparator.comparing(MidiaStreaming::getId))
+                .map(midiaMapper::toResponse);
     }
 
     @Transactional

@@ -19,6 +19,7 @@ import { listarGenerosDisponiveis, type GeneroItem } from '../apis/recomendacaoa
 import Button from '../components/button'
 import FormField from '../components/formField'
 import ObraImagem from '../components/obraImagem'
+import VideoRevisaoObra from '../components/videoRevisaoObra'
 
 const painel = 'rounded-xl border border-(--uira-ghost-border) bg-(--uira-surface) p-4 sm:p-6'
 const campo = 'w-full rounded-md border border-(--uira-input-border) bg-(--uira-input) px-3 py-2'
@@ -93,7 +94,10 @@ function FormularioRejeicao({
   )
 }
 
-function FilaAprovacaoObras({ onAtualizado }: { onAtualizado: () => void }) {
+function FilaAprovacaoObras({ onAtualizado, acaoVideo }: {
+  onAtualizado: () => void
+  acaoVideo: (obra: ObraAprovacaoAdmin) => ReactNode
+}) {
   const token = useOutletContext<string>()
   const [status, setStatus] = useState<StatusAprovacao>('PENDENTE')
   const [versao, setVersao] = useState(0)
@@ -208,6 +212,12 @@ function FilaAprovacaoObras({ onAtualizado }: { onAtualizado: () => void }) {
             const ocupado = ocupadoId === obra.id
             return (
               <li key={obra.id} className="py-3">
+                {(obra.posterUrl || obra.bannerUrl) && (
+                  <div className="mb-3 flex flex-wrap items-start gap-3">
+                    {obra.posterUrl && <ObraImagem src={obra.posterUrl} alt={`Pôster de ${obra.titulo}`} accessToken={token} className="h-24 max-w-full rounded object-contain" />}
+                    {obra.bannerUrl && <ObraImagem src={obra.bannerUrl} alt={`Banner de ${obra.titulo}`} accessToken={token} className="h-24 max-w-full rounded object-contain" />}
+                  </div>
+                )}
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="break-words font-semibold">{obra.titulo}</p>
@@ -215,15 +225,10 @@ function FilaAprovacaoObras({ onAtualizado }: { onAtualizado: () => void }) {
                     {obra.sinopse && (
                       <p className="line-clamp-2 text-sm text-(--uira-text-muted)">{obra.sinopse}</p>
                     )}
-                    {(obra.posterUrl || obra.bannerUrl) && (
-                      <div className="flex flex-wrap items-start gap-3 pt-2">
-                        {obra.posterUrl && <ObraImagem src={obra.posterUrl} alt={`Pôster de ${obra.titulo}`} accessToken={token} className="h-24 max-w-full rounded object-contain" />}
-                        {obra.bannerUrl && <ObraImagem src={obra.bannerUrl} alt={`Banner de ${obra.titulo}`} accessToken={token} className="h-24 max-w-full rounded object-contain" />}
-                      </div>
-                    )}
                   </div>
-                  {status === 'PENDENTE' && (
-                    <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    {acaoVideo(obra)}
+                    {status === 'PENDENTE' && <>
                       <Button
                         type="button"
                         size="form"
@@ -243,8 +248,8 @@ function FilaAprovacaoObras({ onAtualizado }: { onAtualizado: () => void }) {
                       >
                         Rejeitar
                       </Button>
-                    </div>
-                  )}
+                    </>}
+                  </div>
                 </div>
                 {status === 'PENDENTE' && rejeitandoId === obra.id && (
                   <FormularioRejeicao
@@ -463,10 +468,11 @@ interface GestaoProps<T> {
   rotuloBusca: string
   gatilhoAtualizacao?: number
   resumir: (registro: T) => RegistroResumo
+  acoesAdicionais?: (registro: T) => ReactNode
   editor: (registro: T, salvar: (dados: unknown) => Promise<void>, cancelar: () => void, ocupado: boolean) => ReactNode
 }
 
-function Gestao<T>({ recurso, titulo, rotuloBusca, gatilhoAtualizacao = 0, resumir, editor }: GestaoProps<T>) {
+function Gestao<T>({ recurso, titulo, rotuloBusca, gatilhoAtualizacao = 0, resumir, acoesAdicionais, editor }: GestaoProps<T>) {
   const token = useOutletContext<string>()
   const [consulta, setConsulta] = useState('')
   const [pagina, setPagina] = useState(0)
@@ -561,6 +567,7 @@ function Gestao<T>({ recurso, titulo, rotuloBusca, gatilhoAtualizacao = 0, resum
               <p className="break-words text-sm text-(--uira-text-muted)">{item.detalhe}</p></div>
             {item.protegida ? <span className="text-sm text-(--uira-text-muted)">Somente consulta</span> :
               <div className="flex flex-wrap gap-2">
+                {acoesAdicionais?.(registro)}
                 <Button variant="secondary" size="form" disabled={ocupado} aria-label={`Editar ${item.nome}`}
                   onClick={() => void editar(item.id)}>Editar</Button>
                 <Button variant="ghost" size="form" disabled={ocupado}
@@ -698,16 +705,27 @@ export function InicioAdmin() {
 }
 
 export function GerenciarObras() {
+  const token = useOutletContext<string>()
   const [atualizacaoCatalogo, setAtualizacaoCatalogo] = useState(0)
+  const [obraEmPrevia, setObraEmPrevia] = useState<ObraAdmin['obra'] | null>(null)
+
+  function acaoVideo(obra: ObraAdmin['obra']) {
+    return <Button type="button" size="form" variant="ghost"
+      aria-label={`Ir para o Vídeo de ${obra.titulo}`}
+      onClick={() => setObraEmPrevia(obra)}>
+      Ir para o Vídeo
+    </Button>
+  }
 
   return <>
     <h1 className="text-3xl font-bold">Gerenciar obras</h1>
-    <FilaAprovacaoObras onAtualizado={() => setAtualizacaoCatalogo(v => v + 1)} />
+    <FilaAprovacaoObras onAtualizado={() => setAtualizacaoCatalogo(v => v + 1)} acaoVideo={acaoVideo} />
     <Gestao<ObraAdmin>
       recurso="obras"
       titulo="Obras do catálogo"
       rotuloBusca="Buscar por título ou direção"
       gatilhoAtualizacao={atualizacaoCatalogo}
+      acoesAdicionais={({ obra }) => acaoVideo(obra)}
       resumir={({ obra, status }) => ({
         id: obra.id,
         nome: obra.titulo,
@@ -717,6 +735,7 @@ export function GerenciarObras() {
       editor={(registro, salvar, cancelar, ocupado) =>
         <EditorObra key={registro.obra.id} {...{ registro, salvar, cancelar, ocupado }} />}
     />
+    {obraEmPrevia && <VideoRevisaoObra key={obraEmPrevia.id} obra={obraEmPrevia} token={token} fechar={() => setObraEmPrevia(null)} />}
   </>
 }
 

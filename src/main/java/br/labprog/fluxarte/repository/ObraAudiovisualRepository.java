@@ -42,16 +42,21 @@ public interface ObraAudiovisualRepository extends JpaRepository<ObraAudiovisual
     List<ObraAudiovisual> findByTituloContainingIgnoreCase(String titulo);
 
     @EntityGraph(attributePaths = {"generos"})
-    List<ObraAudiovisual> findByTituloContainingIgnoreCaseAndStatusAprovacao(String titulo, StatusAprovacao statusAprovacao);
+    List<ObraAudiovisual> findByTituloContainingIgnoreCaseAndStatusAndStatusAprovacao(
+            String titulo, StatusObra status, StatusAprovacao statusAprovacao);
 
     @EntityGraph(attributePaths = {"generos"})
     List<ObraAudiovisual> findByDiretorContainingIgnoreCase(String diretor);
 
     @EntityGraph(attributePaths = {"generos"})
-    List<ObraAudiovisual> findByDiretorContainingIgnoreCaseAndStatusAprovacao(String diretor, StatusAprovacao statusAprovacao);
+    List<ObraAudiovisual> findByDiretorContainingIgnoreCaseAndStatusAndStatusAprovacao(
+            String diretor, StatusObra status, StatusAprovacao statusAprovacao);
 
     @EntityGraph(attributePaths = {"generos"})
     List<ObraAudiovisual> findByStatus(StatusObra status);
+
+    @EntityGraph(attributePaths = {"generos"})
+    List<ObraAudiovisual> findByStatusAndStatusAprovacao(StatusObra status, StatusAprovacao statusAprovacao);
 
     @EntityGraph(attributePaths = {"generos"})
     List<ObraAudiovisual> findByStatusAprovacao(StatusAprovacao statusAprovacao);

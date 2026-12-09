@@ -28,6 +28,7 @@ class ObraAudiovisualServiceTest extends AbstractServiceTest {
     @Autowired ObraAudiovisualService service;
     @Autowired GeneroObraRepository generoRepository;
     @Autowired AvaliacaoService avaliacaoService;
+    @Autowired AdminService adminService;
 
     @Test
     void deveCadastrarComTituloNormalizadoEValoresPadrao() {
@@ -132,6 +133,28 @@ class ObraAudiovisualServiceTest extends AbstractServiceTest {
         assertEquals(1, service.buscarPorDiretor("único").size());
         assertEquals(1, service.listarExibiveis().size());
         assertThrows(RecursoNaoEncontradoException.class, () -> service.buscarPorId(Long.MAX_VALUE));
+    }
+
+    @Test
+    void desativarNaAdministracaoRetiraObraDoCatalogoPublicoAteReativacao() {
+        ObraAudiovisual obra = salvarObra("Obra que saiu do catálogo");
+        Long id = obra.getId();
+        obra.setDiretor("Direção da obra removida");
+        adminService.alterarAtividadeObra(id, false);
+        flushAndClear();
+
+        assertTrue(service.listarTodas().stream().noneMatch(item -> item.id().equals(id)));
+        assertTrue(service.buscarPorTitulo("saiu do catálogo").isEmpty());
+        assertTrue(service.buscarPorDiretor("obra removida").isEmpty());
+        assertThrows(RecursoNaoEncontradoException.class, () -> service.buscarPorIdPublico(id, null, false));
+        assertEquals(id, service.buscarPorIdPublico(id, null, true).id());
+        assertEquals(StatusObra.INATIVO, adminService.buscarObra(id).status());
+
+        adminService.alterarAtividadeObra(id, true);
+        flushAndClear();
+
+        assertEquals(id, service.buscarPorIdPublico(id, null, false).id());
+        assertTrue(service.listarTodas().stream().anyMatch(item -> item.id().equals(id)));
     }
 
     @Test

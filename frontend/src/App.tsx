@@ -13,6 +13,7 @@ import { BombandoPage, GenerosPage, LancamentoPage } from './pages/explorarCatal
 import NovaObraPage from './pages/novaObraPage'
 import MeuUira from './pages/meuUira'
 import FavoritosProvider from './components/favoritosProvider'
+import AcessoPublico from './components/acessoPublico'
 
 export default function App() {
   return (
@@ -25,23 +26,28 @@ export default function App() {
         </Route>
         <Route path="/register" element={<CadastroPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route element={<BuscaLayout />}>
-          <Route path="/busca" element={<BuscaPage />} />
+        <Route path="/" element={<Navigate to="/catalogo" replace />} />
+        <Route element={<AcessoPublico />}>
+          <Route element={<BuscaLayout />}>
+            <Route path="/busca" element={<BuscaPage />} />
+          </Route>
+          <Route path="/assistir/:id" element={<PlayerPage />} />
+          <Route path="/assistir" element={<Navigate to="/catalogo" replace />} />
+          <Route element={<CatalogoLayout />}>
+            <Route path="/catalogo" element={<Catalogo />} />
+            <Route path="/bombando" element={<BombandoPage />} />
+            <Route path="/lancamento" element={<LancamentoPage />} />
+            <Route path="/generos" element={<GenerosPage />} />
+            <Route path="/em-breve" element={<Navigate to="/catalogo" replace />} />
+          </Route>
         </Route>
-        <Route path="/assistir/:id" element={<PlayerPage />} />
-        <Route path="/assistir" element={<Navigate to="/catalogo" replace />} />
         <Route element={<CatalogoLayout />}>
-          <Route path="/catalogo" element={<Catalogo />} />
           <Route path="/obras/nova" element={<NovaObraPage />} />
           <Route path="/perfil" element={<PerfilPage />} />
           <Route path="/meu-uira" element={<MeuUira />} />
-          <Route path="/bombando" element={<BombandoPage />} />
-          <Route path="/lancamento" element={<LancamentoPage />} />
-          <Route path="/generos" element={<GenerosPage />} />
-          <Route path="/em-breve" element={<Navigate to="/catalogo" replace />} />
           <Route path="/meu-uira/add/:id" element={<Navigate to="/meu-uira" replace />} />
         </Route>
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route path="*" element={<Navigate to="/catalogo" replace />} />
       </Routes>
     </FavoritosProvider>
   )
