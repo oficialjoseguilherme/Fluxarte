@@ -5,6 +5,7 @@ import br.labprog.fluxarte.dto.response.ObraAudiovisualResponse;
 import br.labprog.fluxarte.model.GeneroObra;
 import br.labprog.fluxarte.model.ObraAudiovisual;
 import br.labprog.fluxarte.model.enums.NomeGenero;
+import br.labprog.fluxarte.model.enums.StatusAprovacao;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
@@ -57,10 +58,17 @@ public interface ObraAudiovisualMapper {
 
     @Mapping(target = "generos", source = "generos", qualifiedByName = "mapGeneros")
     @Mapping(target = "exibivel", source = "obra", qualifiedByName = "mapExibivel")
+    @Mapping(target = "dataEntradaCatalogo", source = "obra", qualifiedByName = "mapDataEntradaCatalogo")
     @Mapping(target = "cinemateca", ignore = true)
     @Mapping(target = "mediaAvaliacoes", ignore = true)
     @Mapping(target = "totalAvaliacoes", ignore = true)
     ObraAudiovisualResponse toResponse(ObraAudiovisual obra);
+
+    @Named("mapDataEntradaCatalogo")
+    default LocalDateTime mapDataEntradaCatalogo(ObraAudiovisual obra) {
+        if (obra.getStatusAprovacao() != StatusAprovacao.APROVADO) return null;
+        return obra.getAvaliadoEm() != null ? obra.getAvaliadoEm() : obra.getCriadoEm();
+    }
 
     @Named("mapGeneros")
     default Set<NomeGenero> mapGeneros(Set<GeneroObra> generos) {

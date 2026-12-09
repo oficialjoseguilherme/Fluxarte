@@ -6,6 +6,8 @@ import br.labprog.fluxarte.model.MidiaStreaming;
 import br.labprog.fluxarte.model.ObraAudiovisual;
 import br.labprog.fluxarte.model.enums.FormatoMidia;
 import br.labprog.fluxarte.model.enums.Resolucao;
+import br.labprog.fluxarte.model.enums.StatusAprovacao;
+import br.labprog.fluxarte.model.enums.StatusObra;
 import br.labprog.fluxarte.model.enums.TipoMidia;
 import br.labprog.fluxarte.model.enums.TipoPlayer;
 import org.junit.jupiter.api.Test;
@@ -63,6 +65,31 @@ class MidiaStreamingServiceTest extends AbstractServiceTest {
         assertEquals(atualizada.id(), service.buscarEntidadePorId(atualizada.id()).getId());
         assertEquals(1, service.listarPorObra(obra.getId()).size());
         assertEquals(1, service.listarPorObraETipo(obra.getId(), TipoMidia.TRAILER).size());
+    }
+
+    @Test
+    void devePermitirRevisaoDaMidiaIndependentementeDoEstadoDaObra() {
+        ObraAudiovisual obra = salvarObra("Obra pendente");
+        obra.setStatusAprovacao(StatusAprovacao.PENDENTE);
+        salvarMidia(obra, TipoMidia.TRAILER);
+        assertTrue(service.buscarPrincipalParaRevisao(obra.getId()).isEmpty());
+        MidiaStreaming filme = salvarMidia(obra, TipoMidia.PRINCIPAL);
+
+        assertEquals(filme.getId(), service.buscarPrincipalParaRevisao(obra.getId()).orElseThrow().id());
+        assertThrows(RecursoNaoEncontradoException.class, () -> service.listarPorObra(obra.getId()));
+        assertThrows(RecursoNaoEncontradoException.class, () -> service.buscarPorId(filme.getId()));
+
+        obra.setStatusAprovacao(StatusAprovacao.REJEITADO);
+        assertEquals(filme.getId(), service.buscarPrincipalParaRevisao(obra.getId()).orElseThrow().id());
+        assertThrows(RecursoNaoEncontradoException.class, () -> service.buscarPorId(filme.getId()));
+
+        obra.setStatusAprovacao(StatusAprovacao.APROVADO);
+        assertEquals(filme.getId(), service.buscarPrincipalParaRevisao(obra.getId()).orElseThrow().id());
+        assertEquals(filme.getId(), service.buscarPorId(filme.getId()).id());
+
+        obra.setStatus(StatusObra.INATIVO);
+        assertEquals(filme.getId(), service.buscarPrincipalParaRevisao(obra.getId()).orElseThrow().id());
+        assertThrows(RecursoNaoEncontradoException.class, () -> service.buscarPorId(filme.getId()));
     }
 
     @Test

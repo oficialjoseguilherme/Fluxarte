@@ -26,7 +26,7 @@ export function ObraDestaque({ item }: { item: Obra }) {
         </div>
         <p className="mt-4 max-w-md text-sm leading-relaxed text-(--uira-text)">{item.sinopse ? (item.sinopse.length > 250 ? `${item.sinopse.slice(0, 247)}…` : item.sinopse) : 'Sinopse indisponível.'}</p>
         <div className="mt-5 flex flex-wrap gap-2.5">
-          <Link to={`/assistir/${item.id}`} className={`${actionClass} bg-(--uira-primary) text-(--uira-on-primary)`}>Assistir</Link>
+          <Link to={`/assistir/${item.id}`} className={`${actionClass} bg-(--uira-primary) text-(--uira-on-primary)`}>Ir para o Vídeo</Link>
           <Link to={{ search: `?obra=${item.id}` }} state={{ abertoPeloCatalogo: true }} className={`${actionClass} bg-(--uira-secondary) text-(--uira-on-secondary)`}>ⓘ Mais informações</Link>
           <FavoritoButton key={item.id} obra={item} size="form" variant="ghost" className="text-sm" />
         </div>

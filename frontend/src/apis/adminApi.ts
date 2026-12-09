@@ -1,4 +1,5 @@
 import type { Obra } from '../types/catalog'
+import type { Midia } from '../types/midia'
 import { fetchAutenticado } from './httpClient'
 import type { ObraCadastradaResponse, SolicitacaoProdutorResponse, StatusAprovacao } from './produtorApi'
 
@@ -114,6 +115,10 @@ export function aprovarObraAdmin(
   return requisitarAdmin<ObraAprovacaoAdmin>(token, `aprovacoes/obras/${obraId}/aprovar`, {
     method: 'POST',
   })
+}
+
+export function buscarVideoParaRevisao(token: string, obraId: number, signal: AbortSignal): Promise<Midia | null> {
+  return requisitarAdmin<Midia | null>(token, `aprovacoes/obras/${obraId}/video`, { signal })
 }
 
 export function rejeitarObraAdmin(

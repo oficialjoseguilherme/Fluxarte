@@ -3,16 +3,20 @@ package br.labprog.fluxarte.controller;
 import br.labprog.fluxarte.config.SecurityConfig;
 import br.labprog.fluxarte.dto.request.DecisaoAprovacaoRequest;
 import br.labprog.fluxarte.dto.request.SolicitacaoProdutorRequest;
+import br.labprog.fluxarte.dto.response.MidiaStreamingResponse;
 import br.labprog.fluxarte.dto.response.ObraAudiovisualResponse;
 import br.labprog.fluxarte.dto.response.SolicitacaoProdutorResponse;
 import br.labprog.fluxarte.exceptions.RegraNegocioException;
 import br.labprog.fluxarte.model.enums.ClassificacaoIndicativa;
 import br.labprog.fluxarte.model.enums.NomeGenero;
 import br.labprog.fluxarte.model.enums.StatusAprovacao;
+import br.labprog.fluxarte.model.enums.TipoMidia;
+import br.labprog.fluxarte.model.enums.TipoPlayer;
 import br.labprog.fluxarte.repository.UsuarioRepository;
 import br.labprog.fluxarte.security.JwtFilter;
 import br.labprog.fluxarte.security.JwtService;
 import br.labprog.fluxarte.service.AprovacaoService;
+import br.labprog.fluxarte.service.MidiaStreamingService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -27,6 +31,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -47,6 +52,7 @@ class AdminAprovacaoControllerTest {
     @Autowired private ObjectMapper objectMapper;
 
     @MockitoBean private AprovacaoService aprovacaoService;
+    @MockitoBean private MidiaStreamingService midiaStreamingService;
     @MockitoBean private UsuarioRepository usuarioRepository;
     @MockitoBean private JwtService jwtService;
 
@@ -116,13 +122,13 @@ class AdminAprovacaoControllerTest {
                 20L, "Filme Pendente", "Filme Pendente", "Diretora", "Sinopse",
                 2025, "pt-BR", null, null, null, null, null,
                 ClassificacaoIndicativa.LIVRE, Set.of(NomeGenero.DRAMA),
-                false, null, null, 0L, StatusAprovacao.PENDENTE
+                false, null, null, 0L, StatusAprovacao.PENDENTE, null
         );
         ObraAudiovisualResponse aprovada = new ObraAudiovisualResponse(
                 20L, "Filme Pendente", "Filme Pendente", "Diretora", "Sinopse",
                 2025, "pt-BR", null, null, null, null, null,
                 ClassificacaoIndicativa.LIVRE, Set.of(NomeGenero.DRAMA),
-                true, null, new BigDecimal("4.50"), 2L, StatusAprovacao.APROVADO
+                true, null, new BigDecimal("4.50"), 2L, StatusAprovacao.APROVADO, LocalDateTime.of(2026, 12, 8, 16, 0)
         );
 
         when(aprovacaoService.listarObrasPorStatusAprovacao(StatusAprovacao.PENDENTE))
@@ -141,6 +147,7 @@ class AdminAprovacaoControllerTest {
                         .with(authentication(auth(adminId, "ADMIN"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.statusAprovacao").value("APROVADO"))
+                .andExpect(jsonPath("$.dataEntradaCatalogo").value("2026-12-08T16:00:00"))
                 .andExpect(jsonPath("$.mediaAvaliacoes").value(4.5))
                 .andExpect(jsonPath("$.totalAvaliacoes").value(2));
 
@@ -165,6 +172,28 @@ class AdminAprovacaoControllerTest {
         mockMvc.perform(get("/api/admin/aprovacoes/obras")
                         .with(authentication(auth(userId, "PRODUTOR"))))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void apenasAdminPodeConsultarVideoParaRevisao() throws Exception {
+        var caminho = "/api/admin/aprovacoes/obras/20/video";
+        var midia = new MidiaStreamingResponse(5L, 20L, TipoMidia.PRINCIPAL, TipoPlayer.EMBED,
+                "https://eduplay.rnp.br/app/video/embed/123", null, null, null, null, null);
+        when(midiaStreamingService.buscarPrincipalParaRevisao(20L)).thenReturn(Optional.of(midia));
+        when(midiaStreamingService.buscarPrincipalParaRevisao(21L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get(caminho)).andExpect(status().isUnauthorized());
+        for (String perfil : List.of("ESPECTADOR", "PRODUTOR")) {
+            mockMvc.perform(get(caminho).with(authentication(auth(UUID.randomUUID(), perfil))))
+                    .andExpect(status().isForbidden());
+        }
+        var admin = authentication(auth(UUID.randomUUID(), "ADMIN"));
+        mockMvc.perform(get(caminho).with(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tipoMidia").value("PRINCIPAL"))
+                .andExpect(jsonPath("$.eduplayEmbedUrl").value(midia.eduplayEmbedUrl()));
+        mockMvc.perform(get("/api/admin/aprovacoes/obras/21/video").with(admin))
+                .andExpect(status().isNoContent());
     }
 
     @Test

@@ -11,7 +11,7 @@ export default function ObraModalHero({ obra, tituloId }: { obra: Obra; tituloId
       <h2 id={tituloId} className="max-w-[80%] text-3xl font-bold sm:text-5xl">{obra.titulo}</h2>
       <div className="mt-5 flex flex-wrap gap-3">
         {obra.exibivel
-          ? <Button to={`/assistir/${obra.id}`} size="featured">Assistir</Button>
+          ? <Button to={`/assistir/${obra.id}`} size="featured">Ir para o Vídeo</Button>
           : <p className="self-center text-sm text-neutral-200">Indisponível no momento</p>}
         <FavoritoButton key={obra.id} obra={obra} size="featured" />
       </div>

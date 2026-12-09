@@ -140,6 +140,7 @@ class AprovacaoServiceTest extends AbstractServiceTest {
         ObraAudiovisualResponse criada = obraService.cadastrar(request, produtor.getId());
         assertEquals(StatusAprovacao.PENDENTE, criada.statusAprovacao());
         assertFalse(criada.exibivel());
+        assertNull(criada.dataEntradaCatalogo());
 
         ObraAudiovisual entidade = obraService.buscarEntidadePorId(criada.id());
         assertFalse(entidade.getDisponivel());
@@ -160,6 +161,10 @@ class AprovacaoServiceTest extends AbstractServiceTest {
         assertEquals(StatusObra.ATIVO, entidadeAprovada.getStatus());
         assertEquals(admin.getId(), entidadeAprovada.getAvaliadoPor().getId());
         assertNotNull(entidadeAprovada.getAvaliadoEm());
+        assertEquals(entidadeAprovada.getAvaliadoEm(), aprovada.dataEntradaCatalogo());
+        assertEquals(aprovada.dataEntradaCatalogo(), aprovacaoService.aprovarObra(criada.id(), admin.getId()).dataEntradaCatalogo());
+        assertTrue(obraService.listarTodas().stream().anyMatch(o -> o.id().equals(criada.id())
+                && o.dataEntradaCatalogo().equals(aprovada.dataEntradaCatalogo())));
         assertNull(entidadeAprovada.getMotivoRejeicao());
 
         assertTrue(obraService.listarTodas().stream().anyMatch(o -> o.id().equals(criada.id())));

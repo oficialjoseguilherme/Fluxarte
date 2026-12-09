@@ -2,10 +2,13 @@ package br.labprog.fluxarte.controller;
 
 import br.labprog.fluxarte.dto.request.DecisaoAprovacaoRequest;
 import br.labprog.fluxarte.dto.response.ObraAudiovisualResponse;
+import br.labprog.fluxarte.dto.response.MidiaStreamingResponse;
 import br.labprog.fluxarte.dto.response.SolicitacaoProdutorResponse;
 import br.labprog.fluxarte.model.enums.StatusAprovacao;
 import br.labprog.fluxarte.service.AprovacaoService;
+import br.labprog.fluxarte.service.MidiaStreamingService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -19,6 +22,7 @@ import java.util.UUID;
 public class AdminAprovacaoController {
 
     private final AprovacaoService aprovacaoService;
+    private final MidiaStreamingService midiaStreamingService;
 
     @GetMapping("/produtores")
     public ResponseEntity<List<SolicitacaoProdutorResponse>> listarProdutores(
@@ -45,6 +49,13 @@ public class AdminAprovacaoController {
     public ResponseEntity<List<ObraAudiovisualResponse>> listarObras(
             @RequestParam(defaultValue = "PENDENTE") StatusAprovacao status) {
         return ResponseEntity.ok(aprovacaoService.listarObrasPorStatusAprovacao(status));
+    }
+
+    @GetMapping("/obras/{obraId}/video")
+    public ResponseEntity<MidiaStreamingResponse> buscarVideoParaRevisao(@PathVariable Long obraId) {
+        return midiaStreamingService.buscarPrincipalParaRevisao(obraId)
+                .map(midia -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(midia))
+                .orElseGet(() -> ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build());
     }
 
     @PostMapping("/obras/{obraId}/aprovar")

@@ -14,6 +14,7 @@ export interface Obra {
   detalhesUrl: string | null 
   dataInicioExibicao: string | null
   dataFimExibicao: string | null
+  dataEntradaCatalogo?: string | null
   classificacaoIndicativa: string | null
   generos: string[]
   exibivel: boolean

@@ -199,11 +199,11 @@ public class ObraAudiovisualService {
 
     private ObraAudiovisual buscarObraVisivel(Long id, UUID solicitanteId, boolean isAdmin) {
         ObraAudiovisual obra = buscarEntidadePorId(id);
-        if (obra.getStatusAprovacao() != StatusAprovacao.APROVADO) {
+        if (!isAdmin && !estaPublicada(obra)) {
             boolean ehProdutorDono = solicitanteId != null
                     && obra.getProdutor() != null
                     && solicitanteId.equals(obra.getProdutor().getId());
-            if (!isAdmin && !ehProdutorDono) {
+            if (!ehProdutorDono) {
                 throw new RecursoNaoEncontradoException("Obra audiovisual nao encontrada com ID: " + id);
             }
         }
@@ -258,7 +258,8 @@ public class ObraAudiovisualService {
 
     @Transactional(readOnly = true)
     public List<ObraAudiovisualResponse> listarTodas() {
-        return enriquecerComAvaliacoes(obraRepository.findByStatusAprovacao(StatusAprovacao.APROVADO));
+        return enriquecerComAvaliacoes(obraRepository.findByStatusAndStatusAprovacao(
+                StatusObra.ATIVO, StatusAprovacao.APROVADO));
     }
 
     @Transactional(readOnly = true)
@@ -275,18 +276,21 @@ public class ObraAudiovisualService {
     @Transactional(readOnly = true)
     public List<ObraAudiovisualResponse> buscarPorTitulo(String titulo) {
         return enriquecerComAvaliacoes(
-                obraRepository.findByTituloContainingIgnoreCaseAndStatusAprovacao(titulo, StatusAprovacao.APROVADO));
+                obraRepository.findByTituloContainingIgnoreCaseAndStatusAndStatusAprovacao(
+                        titulo, StatusObra.ATIVO, StatusAprovacao.APROVADO));
     }
 
     @Transactional(readOnly = true)
     public List<ObraAudiovisualResponse> buscarPorDiretor(String diretor) {
         return enriquecerComAvaliacoes(
-                obraRepository.findByDiretorContainingIgnoreCaseAndStatusAprovacao(diretor, StatusAprovacao.APROVADO));
+                obraRepository.findByDiretorContainingIgnoreCaseAndStatusAndStatusAprovacao(
+                        diretor, StatusObra.ATIVO, StatusAprovacao.APROVADO));
     }
 
     @Transactional(readOnly = true)
     public List<ObraAudiovisualResponse> listarPublicadas() {
-        return obraRepository.findByStatus(StatusObra.ATIVO).stream().map(obraMapper::toResponse).toList();
+        return obraRepository.findByStatusAndStatusAprovacao(StatusObra.ATIVO, StatusAprovacao.APROVADO)
+                .stream().map(obraMapper::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
@@ -295,10 +299,14 @@ public class ObraAudiovisualService {
     }
 
     public ObraAudiovisual exigirPublicada(ObraAudiovisual obra) {
-        if (obra.getStatus() != StatusObra.ATIVO) {
+        if (!estaPublicada(obra)) {
             throw new RecursoNaoEncontradoException("Obra não encontrada.");
         }
         return obra;
+    }
+
+    private boolean estaPublicada(ObraAudiovisual obra) {
+        return obra.getStatus() == StatusObra.ATIVO && obra.getStatusAprovacao() == StatusAprovacao.APROVADO;
     }
 
     @Transactional

@@ -35,7 +35,7 @@ export const Aberto: Story = {
     // o <dialog> modal fica na top layer, então buscamos no documento inteiro
     const tela = within(document.body)
     await expect(tela.getByRole('dialog', { name: obraCompleta.titulo })).toBeVisible()
-    await expect(tela.getByRole('link', { name: /Assistir/ })).toHaveAttribute('href', '/assistir/2')
+    await expect(tela.getByRole('link', { name: 'Ir para o Vídeo' })).toHaveAttribute('href', '/assistir/2')
     await userEvent.click(tela.getByRole('button', { name: 'Fechar' }))
     await expect(args.onFechar).toHaveBeenCalled()
   },

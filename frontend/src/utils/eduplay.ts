@@ -3,7 +3,7 @@ import correspondencias from '../data/idFilmeVideoId.json'
 // O banco guarda a página do filme no Uirá (?idFilme=); o player precisa do id do vídeo no Eduplay
 const VIDEO_POR_FILME = new Map(correspondencias.map(item => [item.idFilme, item.videoId]))
 
-export function urlEmbedEduplay(videoId: number): string {
+export function urlEmbedEduplay(videoId: number | string): string {
   return `https://eduplay.rnp.br/app/video/embed/${videoId}`
 }
 
@@ -13,8 +13,8 @@ export function resolverPlayerEduplay(url: string | null): string | null {
   let endereco: URL
   try { endereco = new URL(url) } catch { return null }
 
-  const embed = endereco.pathname.match(/\/video\/embed\/(\d+)/)
-  if (endereco.hostname === 'eduplay.rnp.br' && embed) return urlEmbedEduplay(Number(embed[1]))
+  const embed = endereco.pathname.match(/^\/(?:app|portal)\/video\/embed\/([A-Za-z0-9_-]+)\/?$/)
+  if (endereco.hostname === 'eduplay.rnp.br' && embed) return urlEmbedEduplay(embed[1])
 
   const videoId = Number(endereco.searchParams.get('videoId'))
   if (videoId > 0) return urlEmbedEduplay(videoId)

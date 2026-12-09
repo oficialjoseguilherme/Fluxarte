@@ -13,7 +13,7 @@ type Story = StoryObj<typeof meta>
 
 export const ComBanner: Story = {
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole('link', { name: /Assistir/ })).toHaveAttribute('href', '/assistir/2')
+    await expect(within(canvasElement).getByRole('link', { name: 'Ir para o Vídeo' })).toHaveAttribute('href', '/assistir/2')
   },
 }
 export const SoPoster: Story = { args: { obra: { ...obraCompleta, bannerUrl: null } } }
